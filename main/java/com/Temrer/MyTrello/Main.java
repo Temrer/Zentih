@@ -2,7 +2,11 @@ package com.Temrer.MyTrello;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+import com.Temrer.MyTrello.Themes.Theme;
+import com.Temrer.MyTrello.Themes.ThemeManager;
 import com.Temrer.MyTrello.View.Components.ButtonComponent;
+import com.Temrer.MyTrello.View.Components.Card;
+import com.Temrer.MyTrello.View.MainWindow;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -15,21 +19,27 @@ public class Main extends Application {
     public void start(Stage stage) {
         Label label = new Label("Hello JavaFX!");
         ButtonComponent btn = new ButtonComponent("TestButton");
+        btn.getStyleClass().add("button-variant");
+        MainWindow root = new MainWindow(true, true);
+        root.setId("root");
+        root.header.getChildren().add(label);
+        root.header.getChildren().add(btn);
 
-        // Create a layout and add both components
-        VBox root = new VBox(10); // 10px spacing
-        root.setAlignment(Pos.CENTER); // Center contents
-        root.getChildren().addAll(label, btn);
+
 
         // Create scene using the layout as root
-        Scene scene = new Scene(root, 400, 300);
+        Scene scene = new Scene(root);
 
+
+        ThemeManager.applyTheme(scene, Theme.LIGHT);
+        stage.setMinWidth(600);
+        stage.setMinHeight(300);
         stage.setScene(scene);
-        stage.setTitle("JavaFX Test");
+        stage.setTitle("Organiser");
         stage.show();
     }
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         launch(args);
     }
 }

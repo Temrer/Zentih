@@ -1,8 +1,8 @@
 package com.Temrer.MyTrello.View.Components;
 
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -11,10 +11,11 @@ public class ButtonComponent extends Button {
     private ImageView prefixView;
     private ImageView suffixView;
     private final HBox contentBox;
+    private String textContent;
 
     public ButtonComponent(String text) {
         super();
-        this.contentBox = new HBox(5); // 5px spacing between items
+        this.contentBox = new HBox(5);
         contentBox.setAlignment(Pos.CENTER);
 
         setTextContent(text);
@@ -26,9 +27,8 @@ public class ButtonComponent extends Button {
         this.contentBox = new HBox(5);
         contentBox.setAlignment(Pos.CENTER);
 
-
-        if (prefix != null) {this.setPrefix(prefix);}
-        if (suffix != null) {this.setSuffix(suffix);}
+        if (prefix != null) setPrefix(prefix);
+        if (suffix != null) setSuffix(suffix);
         setTextContent(text);
         setGraphic(contentBox);
     }
@@ -37,26 +37,24 @@ public class ButtonComponent extends Button {
         if (image != null) {
             if (prefixView == null) prefixView = new ImageView();
             prefixView.setImage(image);
-            updateContent();
         } else {
             prefixView = null;
-            updateContent();
         }
+        updateContent();
     }
 
     public void setSuffix(Image image) {
         if (image != null) {
             if (suffixView == null) suffixView = new ImageView();
             suffixView.setImage(image);
-            updateContent();
         } else {
             suffixView = null;
-            updateContent();
         }
+        updateContent();
     }
 
     public void setTextContent(String text) {
-        setText(text);
+        this.textContent = text;
         updateContent();
     }
 
@@ -65,10 +63,9 @@ public class ButtonComponent extends Button {
 
         if (prefixView != null) contentBox.getChildren().add(prefixView);
 
-        // Add text label in the center
-        contentBox.getChildren().add(new javafx.scene.control.Label(getText()));
+        Label textLabel = new Label(textContent);
+        contentBox.getChildren().add(textLabel);
 
         if (suffixView != null) contentBox.getChildren().add(suffixView);
     }
 }
-
