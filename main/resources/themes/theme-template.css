@@ -52,6 +52,7 @@
 
 .label {
     -fx-text-fill: inherit;
+    -fx-alignment: inherit;
 }
 #content-box {
     -fx-padding: 20px;
@@ -68,19 +69,26 @@
 #content-scroll-pane .viewport {
 }
 
-.card {
+.card.list{
     -fx-min-width: 250px;
     -fx-max-width: 250px;
     -fx-min-height: 200px;
+    -fx-background-color: {{SECONDARY_COLOR}};
+}
+.card {
+
     -fx-border-width: 3px;
     -fx-padding: 10px;
-    -fx-background-color: {{SECONDARY_COLOR}};
     -fx-border-radius: {{R}}; /* optional, for rounded corners */
     -fx-background-radius: {{R}}; /* match radius if background color is set */
 }
 
 .card-header {
     -fx-pref-height: 20px;
+}
+
+.card-footer {
+    -fx-background-color: transparent;
 }
 
 .card-title {
@@ -108,4 +116,66 @@
     -fx-max-height: 2px;
     -fx-pref-height: 2px;
     -fx-background-color: derive({{SECONDARY_COLOR}}, -10%);
+}
+
+
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent; /* optional */
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 10px; /* control bar thickness */
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 10px;
+    -fx-background-color: transparent;
+}
+
+/* Scroll track (background behind thumb) */
+.scroll-bar .track {
+    -fx-background-color: #e0e0e0;
+    -fx-background-radius: 5px;
+}
+
+/* Scroll thumb (the handle) */
+.scroll-bar .thumb {
+    -fx-background-color: #c2c0c0;
+    -fx-background-radius: 5px;
+}
+
+/* Hover and pressed states for better UX */
+.scroll-bar .thumb:hover {
+    -fx-background-color: derive(#c2c0c0, 10%);
+}
+
+.scroll-bar .thumb:pressed {
+    -fx-background-color: #999999;
+}
+
+/* Remove arrow buttons if you want a cleaner look */
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-opacity: 0;
+    -fx-padding: 0;
+}
+
+.dim-background {
+    -fx-background-color: rgba(0, 0, 0, 0.3);
+}
+
+.list-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #8f8f8f;
+    -fx-font-size: 14px;
+    -fx-padding: 2px 10px;
+    -fx-max-width: 250px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.list-button:hover {
+    -fx-background-color: derive({{SECONDARY_COLOR}}, -15%);
+    -fx-text-fill: #ffffff;
 }

@@ -11,7 +11,7 @@ import java.util.List;
 
 
 public class ContentBox extends HBox {
-    List<Card> lists;
+    List<ListCard> lists;
     ButtonComponent btn;
 
     public ContentBox() {
@@ -25,7 +25,8 @@ public class ContentBox extends HBox {
     }
 
     public void createList(){
-        Card list = new Card("NewList");
+        ListContextMenu contextMenu = new ListContextMenu();
+        ListCard list = new ListCard("NewList", contextMenu);
         getChildren().add(lists.size(), list);
         list.getStyleClass().add("shadow");
         this.lists.add(list);

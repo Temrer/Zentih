@@ -1,19 +1,23 @@
 package com.Temrer.MyTrello.View;
 import com.Temrer.MyTrello.View.Components.Card;
 import com.Temrer.MyTrello.View.Components.ContentBox;
+import com.Temrer.MyTrello.View.Events.FocusEvent;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.shape.Rectangle;
 
 public class MainWindow extends VBox {
     public Pane header;
     public Pane footer;
     public ContentBox contentBox;
+    public StackPane stackPane;
+    private Region dimBackground;
+
 
     public MainWindow(Boolean showHeader, Boolean showFooter) {
         super();
@@ -21,20 +25,36 @@ public class MainWindow extends VBox {
             setHeader(new HBox());
             HBox hHeader = (HBox) header;
         }
-        ContentBox contentBox = new ContentBox();
-        Rectangle clip = new Rectangle();
+        // Main StackPane for layering
+        stackPane = new StackPane();
+
+        // --- Scrollable Content ---
+        contentBox = new ContentBox();
         ScrollPane scrollPane = new ScrollPane(contentBox);
         scrollPane.setId("content-scroll-pane");
-        scrollPane.setClip(clip);
-        clip.widthProperty().bind(scrollPane.widthProperty());
-        clip.heightProperty().bind(scrollPane.heightProperty());
-        getChildren().add(scrollPane);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
+        // --- Dim Overlay ---
+        dimBackground = new Region();
+        dimBackground.getStyleClass().add("dim-background");
+        dimBackground.setVisible(false); // start hidden
+        dimBackground.setMouseTransparent(false); // block clicks
+        dimBackground.prefWidthProperty().bind(stackPane.widthProperty());
+        dimBackground.prefHeightProperty().bind(stackPane.heightProperty());
+
+        // --- Add in correct order ---
+        stackPane.getChildren().addAll(scrollPane,dimBackground );
+        this.addEventHandler(FocusEvent.FOCUS_ON, this::onFocusChanged);
+        this.addEventHandler(FocusEvent.FOCUS_CLEAR, this::onFocusChanged);
+
+        this.getChildren().add(stackPane);
+        VBox.setVgrow(stackPane, Priority.ALWAYS);
         if (showFooter) {
             setFooter(new Pane());
         }
     }
+
+
 
     public void setHeader(Pane header) {
         this.header = header;
@@ -48,4 +68,7 @@ public class MainWindow extends VBox {
         getChildren().add(footer);
     }
 
+    private void onFocusChanged(FocusEvent event) {
+//        dimBackground.setVisible(event.getEventType() == FocusEvent.FOCUS_ON);
+    }
 }
