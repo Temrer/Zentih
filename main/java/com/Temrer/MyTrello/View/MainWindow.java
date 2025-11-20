@@ -29,10 +29,14 @@ public class MainWindow extends VBox {
         stackPane = new StackPane();
 
         // --- Scrollable Content ---
-        contentBox = new ContentBox();
-        ScrollPane scrollPane = new ScrollPane(contentBox);
+        ScrollPane scrollPane = new ScrollPane();
         scrollPane.setId("content-scroll-pane");
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        contentBox = new ContentBox(scrollPane);
+        contentBox.prefWidthProperty().bind(scrollPane.widthProperty());
+        contentBox.prefHeightProperty().bind(scrollPane.heightProperty());
+        scrollPane.viewportBoundsProperty().addListener(contentBox::handleResize);
+        scrollPane.setContent(contentBox);
 
         // --- Dim Overlay ---
         dimBackground = new Region();

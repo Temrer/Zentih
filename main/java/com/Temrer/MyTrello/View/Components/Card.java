@@ -1,8 +1,14 @@
 package com.Temrer.MyTrello.View.Components;
 
 import com.Temrer.MyTrello.View.Events.FocusEvent;
+import javafx.application.Platform;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.geometry.Side;
+import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -10,7 +16,12 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 
+import com.Temrer.MyTrello.View.Utils.ComputeSize;
+
 public class Card extends VBox {
+    protected double childrenHeight;
+    protected double maxWidth;
+    protected boolean resizeQueued = false;
 
     public HBox header;
     public VBox content;
@@ -42,9 +53,11 @@ public class Card extends VBox {
 
         // Scrollable content
         contentScroll = new ScrollPane(content);
+        contentScroll.getStyleClass().add("card-scroll");
         contentScroll.setFitToWidth(true);
         contentScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         contentScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        contentScroll.getContent().layoutBoundsProperty().addListener(this::queueChildrenResize);
 
         // Let scrollpane grow vertically
         contentScroll.setMaxHeight(Double.MAX_VALUE);
@@ -55,16 +68,24 @@ public class Card extends VBox {
         footer.getStyleClass().add("card-footer");
 
         getChildren().addAll(header, headerSeparator, contentScroll, footer);
+        ComputeSize.registerNode(this);
 
-        // 🔥 IMPORTANT: dynamic growth logic
-        this.heightProperty().addListener((obs, oldVal, newVal) -> adjustScrollPaneHeight());
-        content.heightProperty().addListener((obs, oldVal, newVal) -> adjustScrollPaneHeight());
     }
 
     public Card(String titleT, ContextMenu contextMenu) {
         this(titleT);
         this.contextMenu = contextMenu;
         this.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onRightClick);
+    }
+
+    private void queueChildrenResize(ObservableValue<? extends Bounds> obs, Bounds oldV, Bounds newV) {
+        if (resizeQueued) return; // Prevent duplicates in the same frame
+        resizeQueued = true;
+
+        Platform.runLater(() -> {
+            resizeQueued = false;
+            handleChildrenResize(obs,oldV,newV);
+        });
     }
 
     private void onRightClick(MouseEvent mouseEvent) {
@@ -79,31 +100,12 @@ public class Card extends VBox {
         }
     }
 
-    private void adjustScrollPaneHeight() {
-        if (getParent() == null) return;
+    public void handleChildrenResize(ObservableValue<? extends Bounds> obs, Bounds oldV, Bounds newV) {
+        double availableScrollHeight = newV.getHeight();
+//        ComputeSize.enforceSize(this, preferredHeight, Orientation.VERTICAL);
+        System.out.println("PP2");
+        System.out.println(availableScrollHeight);
+        // ComputeSize.enforceSize(content, availableHeight, Orientation.VERTICAL);
 
-        Region parent = (Region) getParent();
-
-        double headerHeight = header.getBoundsInParent().getHeight()
-                + headerSeparator.getBoundsInParent().getHeight();
-        double footerHeight = footer.getBoundsInParent().getHeight();
-
-        double maxHeight = parent.getBoundsInParent().getHeight();
-        double maxAvailable = maxHeight - headerHeight - footerHeight;
-
-        if (maxAvailable < 0) maxAvailable = 0;
-
-        double contentHeight = content.getBoundsInParent().getHeight();
-
-        if (contentHeight <= maxAvailable) {
-            // Content fits → grow freely, no scrollbars
-            contentScroll.setFitToHeight(true);
-            contentScroll.setPrefViewportHeight(contentHeight);
-        } else {
-            // Content taller → scrollpane clamps to max area
-            contentScroll.setFitToHeight(false);
-            contentScroll.setPrefViewportHeight(maxAvailable);
-        }
     }
-
 }

@@ -1,5 +1,7 @@
 package com.Temrer.MyTrello.View.Components;
 
+import com.Temrer.MyTrello.View.Utils.ComputeSize;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
@@ -17,14 +19,17 @@ public class ListCard extends Card{
         this.getStyleClass().add("list");
         addCardButton = new ButtonComponent("");
         addCardButton.getStyleClass().add("list-button");
-        Label deleteLabel = new Label("Add Card");
-        deleteLabel.setAlignment(Pos.CENTER_LEFT);
-        HBox container = new HBox(deleteLabel);
-        HBox.setHgrow(deleteLabel, Priority.ALWAYS);
+        Label addCardLabel = new Label("Add Card");
+        addCardLabel.setAlignment(Pos.CENTER_LEFT);
+        HBox container = new HBox(addCardLabel);
+        HBox.setHgrow(addCardLabel, Priority.ALWAYS);
         addCardButton.setGraphic(container);
         addCardButton.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onAddCard);
+        setPrefHeight(200);
+        ComputeSize.enforceSize(this, 200, Orientation.VERTICAL);
 
         footer.getChildren().add(addCardButton);
+
 
         HBox.setHgrow(addCardButton, Priority.ALWAYS);
     }
