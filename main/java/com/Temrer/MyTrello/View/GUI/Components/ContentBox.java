@@ -1,16 +1,13 @@
-package com.Temrer.MyTrello.View.Components;
+package com.Temrer.MyTrello.View.GUI.Components;
 
-import com.Temrer.MyTrello.View.Utils.ComputeSize;
-import javafx.beans.Observable;
+import javafx.application.Platform;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.geometry.Bounds;
-import javafx.geometry.Orientation;
-import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,28 +33,35 @@ public class ContentBox extends HBox {
         for (ListCard list : lists) {
             double height = newV.getHeight();
             double availableHeight = height - getPadding().getTop() - getPadding().getBottom();
-            double newSize = ComputeSize.computeSize(list, availableHeight, Orientation.VERTICAL);
-            ComputeSize.enforceSize(list, newSize, Orientation.VERTICAL);
+            list.setParentHeight(availableHeight);
+            list.handleResize();
         }
     }
 
     public void createList(){
+        Scene scene = this.getScene();
         ListContextMenu contextMenu = new ListContextMenu();
         ListCard list = new ListCard("NewList", contextMenu);
+        list.title.setOnAction(this::onTitleAction);
         layout();
+        Platform.runLater(list::handleResize);
+        scene.addEventFilter(MouseEvent.MOUSE_CLICKED, list::handleMouseClick);
 
 
-        double availableHeight = contentScroll.getViewportBounds().getHeight() - getPadding().getTop() - getPadding().getBottom();
-        double newSize = ComputeSize.computeSize(list, availableHeight, Orientation.VERTICAL);
-        ComputeSize.enforceSize(list, newSize, Orientation.VERTICAL);
+
 
         getChildren().add(lists.size(), list);
+        list.title.requestFocus();
         list.getStyleClass().add("shadow");
         this.lists.add(list);
     }
 
     private void onAddList(ActionEvent actionEvent) {
         createList();
+    }
+
+    private void onTitleAction(ActionEvent actionEvent) {
+        this.requestFocus();
     }
 
     public void update(){

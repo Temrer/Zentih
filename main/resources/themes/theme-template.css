@@ -69,8 +69,9 @@
 }
 
 .card.list{
-    -fx-min-width: 250px;
     -fx-max-width: 250px;
+    -fx-min-width: 250px;
+    -fx-pref-width: 250px;
     -fx-pref-height: 200px;
     -fx-background-color: {{SECONDARY_COLOR}};
 }
@@ -105,6 +106,7 @@
     -fx-border-color: transparent;
     -fx-text-fill: {{LIGHT_TEXT_COLOR}};
 }
+
 
 .card-title:focused {
     -fx-background-color: {{BACKGROUND_COLOR}};
@@ -157,6 +159,14 @@
 
 .scroll-bar .thumb:pressed {
     -fx-background-color: #999999;
+}
+
+.invisible .scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.invisible .scroll-bar .thumb {
+    -fx-background-color: transparent;
 }
 
 /* Remove arrow buttons if you want a cleaner look */

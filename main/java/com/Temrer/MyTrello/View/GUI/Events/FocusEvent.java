@@ -1,4 +1,4 @@
-package com.Temrer.MyTrello.View.Events;
+package com.Temrer.MyTrello.View.GUI.Events;
 
 
 import javafx.event.Event;

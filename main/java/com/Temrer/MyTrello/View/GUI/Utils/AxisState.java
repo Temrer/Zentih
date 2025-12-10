@@ -1,4 +1,4 @@
-package com.Temrer.MyTrello.View.Utils;
+package com.Temrer.MyTrello.View.GUI.Utils;
 
 public class AxisState {
     public double min;

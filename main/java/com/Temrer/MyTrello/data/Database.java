@@ -1,9 +1,9 @@
 package com.Temrer.MyTrello.data;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+import com.Temrer.MyTrello.View.Console.DbObjectTypes;
+
+import java.sql.*;
+
 
 /**
  * SQLite database connection manager.
@@ -13,12 +13,16 @@ public class Database {
     private static final String DB_URL = "jdbc:sqlite:trellol.db";
     private static Connection connection;
 
+
     /**
      * Get or create database connection.
      */
     public static Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
             connection = DriverManager.getConnection(DB_URL);
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute("PRAGMA foreign_keys = ON;");
+            }
             initializeSchema();
         }
         return connection;
@@ -61,9 +65,222 @@ public class Database {
             )
         """);
 
-            System.out.println("✅ Database schema initialized");
+            System.out.println("Database schema initialized");
         }
     }
+
+    public static void initBoard(String name) throws SQLException{
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute("INSERT INTO boards (name) VALUES ('" + name + "')");
+        }
+    }
+
+    public static void initList(int boardId, String name) throws SQLException{
+        String sql = "INSERT INTO lists (board_id, name, position) " +
+                "VALUES (?, ?, COALESCE((SELECT MAX(position) FROM lists WHERE board_id = ?) + 1, 1))";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, boardId);
+            stmt.setString(2, name);
+            stmt.setInt(3, boardId);
+            stmt.executeUpdate();
+        }
+    }
+
+    public static void initCard(int listId, String title, String description) throws SQLException{
+        String sql = "INSERT INTO cards (list_id, title, description, position) "
+        + "VALUES (?, ?, ?, COALESCE((SELECT MAX(position) FROM cards WHERE list_id = ?) + 1, 1))";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, listId);
+            stmt.setString(2, title);
+            stmt.setString(3, description);
+            stmt.setInt(4, listId);
+            stmt.executeUpdate();
+        }
+    }
+
+
+    public static void resetDb() {
+        try (Statement stmt = connection.createStatement()) {
+            // Delete entries
+            stmt.execute("DELETE FROM cards;");
+            stmt.execute("DELETE FROM lists;");
+            stmt.execute("DELETE FROM boards;");
+            System.out.println("Deleted entries");
+
+            // Drop tables
+            stmt.execute("DROP TABLE IF EXISTS cards;");
+            stmt.execute("DROP TABLE IF EXISTS lists;");
+            stmt.execute("DROP TABLE IF EXISTS boards;");
+            System.out.println("Dropped tables");
+
+            // Recreate schema
+            initializeSchema();
+
+        } catch (SQLException e) {
+            System.err.println("Error resetting database: " + e.getMessage());
+        }
+    }
+
+    public static void updateBoard(int boardId, String name) {
+        try (Statement stmt = connection.createStatement()) {
+            stmt.execute("UPDATE boards SET name = '"+ name + "' WHERE id = "+ boardId+ ";");
+        } catch (SQLException e) {
+            System.err.println("Error updating board: " + e.getMessage());
+        }
+    }
+
+    public static void updateList(int listId, String name) {
+        try (Statement stmt = connection.createStatement()){
+            stmt.execute("UPDATE lists SET name = '"+ name + "' WHERE id = "+listId+";");
+        }catch (SQLException e) {
+            System.err.println("Error updating list: " + e.getMessage());
+        }
+    }
+
+    public static void updateCard(int cardId, String title, String description) {
+        try (Statement stmt = connection.createStatement()){
+            stmt.execute("UPDATE cards SET title = '"+ title + "', description = '" + description +"' WHERE id = "+cardId+";");
+        }catch (SQLException e) {
+            System.err.println("Error updating list: " + e.getMessage());
+        }
+    }
+
+    public static Context getContextOfObject(int id, DbObjectTypes objectType) throws SQLException{
+        String table;
+        String parentColumn = null;
+
+        if (objectType == DbObjectTypes.CARD) {
+            table = "cards";
+            parentColumn = "list_id";
+        } else if (objectType == DbObjectTypes.LIST) {
+            table = "lists";
+            parentColumn = "board_id";
+        } else {
+            table = "boards";
+        }
+
+        String sql = "SELECT position" +
+                (parentColumn != null ? ", " + parentColumn : "") +
+                " FROM " + table + " WHERE id = ?";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, id);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    int objectId = rs.getInt("position");
+                    int parentId = parentColumn != null ? rs.getInt(parentColumn) : -1;
+
+                    return new Context(objectId, parentId);
+                }
+            }
+        }
+
+        return new Context(-1, -1);
+    }
+
+    public static void moveItem(DbObjectTypes objectType, int itemId, int targetParentId, int position) throws SQLException {
+        if (objectType == DbObjectTypes.BOARD) return;
+
+        String table;
+        String parent;
+        Context context = getContextOfObject(itemId, objectType);
+
+        if (objectType == DbObjectTypes.LIST) {
+            table = "lists";
+            parent = "board_id";
+        } else {
+            table = "cards";
+            parent = "list_id";
+        }
+
+        // SQL templates
+        String sqlSameParentBigger =
+                "UPDATE " + table +
+                        " SET position = position - 1" +
+                        " WHERE position > ? AND position <= ? AND " + parent + " = ?";
+        String sqlSameParentSmaller =
+                "UPDATE " + table +
+                        " SET position = position + 1" +
+                        " WHERE position < ? AND position >= ? AND " + parent + " = ?";
+
+        String sqlDifferentParent =
+                "UPDATE " + table +
+                        " SET position = position + 1" +
+                        " WHERE position >= ? AND " + parent + " = ?";
+
+        String sqlUpdateItem =
+                "UPDATE " + table +
+                        " SET position = ?, " + parent + " = ?" +
+                        " WHERE id = ?";
+
+        String sqlShrinkOldParent =
+                "UPDATE " + table +
+                        " SET position = position - 1" +
+                        " WHERE position > ? AND " + parent + " = ?";
+
+
+        // 1. If same parent, shift items in between
+        if (context.parentId() == targetParentId) {
+            String sql;
+            if (context.pos() == position) return;
+            else if (context.pos() < position) sql = sqlSameParentBigger;
+            else sql = sqlSameParentSmaller;
+
+
+            try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+                stmt.setInt(1, context.pos());
+                stmt.setInt(2, position);
+                stmt.setInt(3, targetParentId);
+                stmt.executeUpdate();
+            }
+        } else {
+            // 2. Different parent → shift target parent items down
+            try (PreparedStatement stmt = connection.prepareStatement(sqlDifferentParent)) {
+                stmt.setInt(1, position);
+                stmt.setInt(2, targetParentId);
+                stmt.executeUpdate();
+            }
+        }
+
+        // 3. Update the moved item
+        try (PreparedStatement stmt = connection.prepareStatement(sqlUpdateItem)) {
+            stmt.setInt(1, position);
+            stmt.setInt(2, targetParentId);
+            stmt.setInt(3, itemId);
+            stmt.executeUpdate();
+        }
+
+        // 4. Shrink old parent's positions if needed
+        if (context.parentId() != targetParentId) {
+            try (PreparedStatement stmt = connection.prepareStatement(sqlShrinkOldParent)) {
+                stmt.setInt(1, context.pos());
+                stmt.setInt(2, context.parentId());
+                stmt.executeUpdate();
+            }
+        }
+    }
+
+    public static void deleteItem(DbObjectTypes objectType, int itemId) throws SQLException {
+        String table;
+        if (objectType == DbObjectTypes.CARD) {
+            table = "cards";
+        } else if (objectType == DbObjectTypes.LIST) {
+            table = "lists";
+        } else {
+            table = "boards";
+        }
+
+        String sql = "DELETE FROM " + table + " WHERE id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setInt(1, itemId);
+            stmt.executeUpdate();
+        }
+    }
+
+
+
+
 
     /**
      * Close database connection.
@@ -72,10 +289,10 @@ public class Database {
         try {
             if (connection != null && !connection.isClosed()) {
                 connection.close();
-                System.out.println("✅ Database connection closed");
+                System.out.println("Database connection closed");
             }
         } catch (SQLException e) {
-            System.err.println("⚠ Error closing database: " + e.getMessage());
+            System.err.println("Error closing database: " + e.getMessage());
         }
     }
 }

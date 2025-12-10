@@ -1,4 +1,4 @@
-package com.Temrer.MyTrello.View.Utils;
+package com.Temrer.MyTrello.View.GUI.Utils;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
@@ -52,6 +52,7 @@ public class ComputeSize {
     }
 
     public static void enforceSize(Region node, double size, Orientation orientation) {
+        registerNode(node);
         if (orientation == Orientation.VERTICAL) {
             node.setMinHeight(size);
             node.setPrefHeight(size);

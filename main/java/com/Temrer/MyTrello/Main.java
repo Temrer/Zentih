@@ -1,45 +1,28 @@
 package com.Temrer.MyTrello;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-import com.Temrer.MyTrello.Themes.Theme;
-import com.Temrer.MyTrello.Themes.ThemeManager;
-import com.Temrer.MyTrello.View.Components.ButtonComponent;
-import com.Temrer.MyTrello.View.Components.Card;
-import com.Temrer.MyTrello.View.MainWindow;
-import javafx.application.Application;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import com.Temrer.MyTrello.View.Console.ConsoleGui;
 
-public class Main extends Application {
-    @Override
-    public void start(Stage stage) {
-        Label label = new Label("Hello JavaFX!");
-        ButtonComponent btn = new ButtonComponent("TestButton");
-        btn.getStyleClass().add("button-variant");
-        MainWindow root = new MainWindow(true, true);
-        root.setId("root");
-        root.header.getChildren().add(label);
-        root.header.getChildren().add(btn);
+import java.util.Scanner;
 
+public class Main {
 
+    public static void main(String[] args) {
+        System.out.println("Choose interface:");
+        System.out.println("1. Console");
+        System.out.println("2. JavaFX GUI");
 
-        // Create scene using the layout as root
-        Scene scene = new Scene(root);
+        Scanner scanner = new Scanner(System.in);
+        String choice = scanner.nextLine();
 
-
-        ThemeManager.applyTheme(scene, Theme.LIGHT);
-        stage.setMinWidth(600);
-        stage.setMinHeight(300);
-        stage.setScene(scene);
-        stage.setTitle("Organiser");
-        stage.show();
-    }
-
-    static void main(String[] args) {
-        launch(args);
+        if (choice.equals("1")) {
+            // Launch console
+            ConsoleGui gui = new ConsoleGui();
+            gui.mainLoop();
+        } else if (choice.equals("2")) {
+            // Launch GUI
+            GUI.launch();
+        } else {
+            System.out.println("Invalid choice.");
+        }
     }
 }
