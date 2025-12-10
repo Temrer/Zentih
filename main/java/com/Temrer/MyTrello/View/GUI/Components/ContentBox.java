@@ -14,13 +14,13 @@ import java.util.List;
 
 
 public class ContentBox extends HBox {
-    private final ScrollPane contentScroll;
+    private ScrollPane contentScroll;
     List<ListCard> lists;
     ButtonComponent btn;
 
     public ContentBox(ScrollPane parentScroll) {
-        contentScroll = parentScroll;
         super(15);
+        contentScroll = parentScroll;
         setId("content-box");
         lists = new ArrayList<>();
         btn   = new ButtonComponent("Add List");

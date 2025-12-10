@@ -1,5 +1,6 @@
 package com.Temrer.MyTrello.View.Console;
 
+import com.Temrer.MyTrello.View.Console.Lantern.Landing;
 import com.Temrer.MyTrello.data.Database;
 
 import java.sql.Connection;
@@ -13,6 +14,7 @@ import java.util.Scanner;
 public class ConsoleGui {
     private Connection database;
     private Scanner in;
+    private Landing landing;
 
     public ConsoleGui(){
         try {
@@ -23,16 +25,26 @@ public class ConsoleGui {
     }
 
     private void init() throws SQLException {
-        database = Database.getConnection();
         in = new Scanner(System.in);
+        landing = new Landing();
     }
 
+    public void selector(){
+        TextMenu menu = new TextMenu();
+
+
+        menu.addCommand(new ExitCommand("0", "Exit Application"));
+//        menu.addCommand(new TComm("1", "Use UI", Landing::safeTui));
+        menu.addCommand(new TComm("2", "Use Console", this::mainLoop));
+
+        menu.show();
+    }
 
 
     public void mainLoop(){
         TextMenu menu = new TextMenu();
 
-        menu.addCommand(new ExitCommand("0", "Exit Application"));
+        menu.addCommand(new ReturnCommand("0", "Exit Application"));
 
         menu.addCommand(new TComm("1", "Show the Database", this::viewDatabase));
         menu.addCommand(new TComm("1945", "Reset DB", Database::resetDb));

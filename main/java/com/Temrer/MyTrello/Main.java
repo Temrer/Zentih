@@ -17,7 +17,7 @@ public class Main {
         if (choice.equals("1")) {
             // Launch console
             ConsoleGui gui = new ConsoleGui();
-            gui.mainLoop();
+            gui.selector();
         } else if (choice.equals("2")) {
             // Launch GUI
             GUI.launch();
