@@ -25,6 +25,7 @@ public class ConsoleGui {
     }
 
     private void init() throws SQLException {
+        database = Database.getConnection();// do not remove or crash
         in = new Scanner(System.in);
         landing = new Landing();
     }
@@ -68,9 +69,9 @@ public class ConsoleGui {
 
     private void viewDatabase() {
         try {
-            DbUtils.printTable(DbUtils.fetchTable("Select * FROM boards", database));
-            DbUtils.printTable(DbUtils.fetchTable("Select * FROM lists", database));
-            DbUtils.printTable(DbUtils.fetchTable("Select * FROM cards", database));
+            DbUtils.printTable(DbUtils.fetchTable("Select * FROM boards", database), System.out);
+            DbUtils.printTable(DbUtils.fetchTable("Select * FROM lists", database), System.out);
+            DbUtils.printTable(DbUtils.fetchTable("Select * FROM cards", database), System.out);
         }catch (SQLException e){
             System.out.println(e);
         }

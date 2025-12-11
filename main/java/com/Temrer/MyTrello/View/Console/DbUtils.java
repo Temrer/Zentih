@@ -1,5 +1,6 @@
 package com.Temrer.MyTrello.View.Console;
 
+import java.io.PrintStream;
 import java.sql.*;
 import java.util.*;
 
@@ -29,7 +30,7 @@ public class DbUtils {
     }
 
     // Prints a table from a list of rows
-    public static void printTable(List<Map<String, String>> rows) {
+    public static void printTable(List<Map<String, String>> rows, PrintStream out) {
         if (rows.isEmpty()) {
             System.out.println("Empty table.");
             return;
@@ -52,26 +53,26 @@ public class DbUtils {
         // Helper to print a line
         Runnable printLine = () -> {
             for (int w : columnWidths) {
-                System.out.print("+");
-                System.out.print("-".repeat(w + 2));
+                out.print("+");
+                out.print("-".repeat(w + 2));
             }
-            System.out.println("+");
+            out.println("+");
         };
 
         // Print header
         printLine.run();
         for (int i = 0; i < columns.size(); i++) {
-            System.out.printf("| %-" + columnWidths[i] + "s ", columns.get(i));
+            out.printf("| %-" + columnWidths[i] + "s ", columns.get(i));
         }
-        System.out.println("|");
+        out.println("|");
         printLine.run();
 
         // Print rows
         for (Map<String, String> row : rows) {
             for (int i = 0; i < columns.size(); i++) {
-                System.out.printf("| %-" + columnWidths[i] + "s ", row.get(columns.get(i)));
+                out.printf("| %-" + columnWidths[i] + "s ", row.get(columns.get(i)));
             }
-            System.out.println("|");
+            out.println("|");
         }
         printLine.run();
     }
@@ -79,6 +80,6 @@ public class DbUtils {
     // Example usage
     public static void showDb(Connection connection) throws SQLException {
         List<Map<String, String>> rows = fetchTable("SELECT * FROM Boards", connection);
-        printTable(rows);
+        printTable(rows, System.out);
     }
 }
