@@ -42,10 +42,10 @@ public class Visualiser implements Runnable {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        draw(this.selectedBoardId, this.selectedListId);
     }
 
     public void Tui() throws IOException {
-        refresh();
         Screen screen = new TerminalScreen(terminal);
         screen.startScreen();
 
@@ -63,15 +63,14 @@ public class Visualiser implements Runnable {
         core.addComponent(right);
         core.addComponent(viewPanel);
 
+        refresh();
         this.selectedBoardId = boards.isEmpty() ? -1 : Integer.parseInt(boards.getFirst().get("id"));
-        if (selectedBoardId != -1){
+        this.selectedListId = calculateSelectedListId(this.selectedBoardId);
 
-        }
-        this.selectedListId = selectedBoardId == -1 ||
-
+        draw(this.selectedBoardId, this.selectedListId);
 
 
-        draw( bid, lid );
+
 
 
 
@@ -80,10 +79,18 @@ public class Visualiser implements Runnable {
         textGUI.addWindowAndWait(window);
     }
 
-    private void populate(Panel panel, List<Map<String, String>> list, Consumer<Integer> callback) {
-        System.out.println(this.SelectedBoard);
-        System.out.println(this.SelectedList);
+    private int calculateSelectedListId(int selectedBoardId){
+        if (selectedBoardId == -1) return -1;
+        if (lists.isEmpty()) return -1;
+        Map<String, String> firstList =  lists.stream()
+                .filter(l -> l.get("board_id").equals(selectedBoardId + ""))
+                .min(Comparator.comparing(l ->l.get("position")))
+                .orElse(null);
+        return firstList == null ? -1 : Integer.parseInt(firstList.get("id"));
 
+    }
+
+    private void populate(Panel panel, List<Map<String, String>> list, Consumer<Integer> callback) {
         if (list.isEmpty()) return;
         for (Map<String, String> row : list) {
             panel.addComponent(new Button(row.get("name"), () ->{
@@ -94,24 +101,14 @@ public class Visualiser implements Runnable {
     }
 
     private void selectBoard(Integer id){
-
+        this.selectedBoardId = id;
+        this.selectedListId = calculateSelectedListId(id);
+        draw(id, this.selectedListId);
     }
 
-    private void populateLists(Integer id){
-        right.removeAllComponents();
-        viewPanel.removeAllComponents();
-        List<Map<String,String>> flists = lists.stream()
-                .filter(l -> l.get("board_id").equals(id.toString()))
-                .sorted(Comparator.comparing(map -> Integer.parseInt(map.get("position"))))
-                .toList();
-        if (flists.isEmpty()) return;
-        populate(right, flists, this::selectList);
-    }
 
     private void selectList(Integer id){
-        this.SelectedList = lists.stream().filter(l -> l.get("id").equals(id.toString())).findFirst().orElse(null);
-        System.out.println(this.SelectedList);
-        System.out.println("SKDLA");
+        this.selectedListId = id;
         populateCards(id);
     }
 
@@ -129,8 +126,16 @@ public class Visualiser implements Runnable {
 
 
     private void draw(Integer boardID, Integer listId){
+        left.removeAllComponents();
+        right.removeAllComponents();
+        viewPanel.removeAllComponents();
+
+        List<Map<String, String>> flists = lists.stream()
+                .filter(l -> l.get("board_id").equals(boardID.toString()))
+                .sorted(Comparator.comparing(l->Integer.parseInt(l.get("position"))))
+                .toList();
         populate(left, boards, this::selectBoard);
-        populateLists(boardID);
+        populate(right, flists, this::selectList);
         populateCards(listId);
 
     }
