@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
 import java.util.function.Consumer;
 
 public class Visualiser implements Runnable {
@@ -21,6 +22,8 @@ public class Visualiser implements Runnable {
     List<Map<String, String>> boards;
     List<Map<String, String>> lists;
     List<Map<String, String>> cards;
+    BlockingQueue<UiSignal> sigQueue;
+    WindowBasedTextGUI textGUI;
 
     Integer selectedBoardId = -1;
     Integer selectedListId = -1;
@@ -30,8 +33,9 @@ public class Visualiser implements Runnable {
     Panel right;
     Panel viewPanel;
 
-    public Visualiser(Terminal terminal){
+    public Visualiser(Terminal terminal, BlockingQueue<UiSignal> sigQueue){
         this.terminal = terminal;
+        this.sigQueue = sigQueue;
     }
 
     public void refresh() {
@@ -49,7 +53,7 @@ public class Visualiser implements Runnable {
         Screen screen = new TerminalScreen(terminal);
         screen.startScreen();
 
-        WindowBasedTextGUI textGUI = new MultiWindowTextGUI(screen);
+        textGUI = new MultiWindowTextGUI(screen);
 
         BasicWindow window = new BasicWindow("Visualizer");
 //        window.setHints(List.of(Window.Hint.FULL_SCREEN));
@@ -75,6 +79,8 @@ public class Visualiser implements Runnable {
 
 
         window.setComponent(core);
+
+        initListener();
 
         textGUI.addWindowAndWait(window);
     }
@@ -126,6 +132,8 @@ public class Visualiser implements Runnable {
 
 
     private void draw(Integer boardID, Integer listId){
+        System.out.println("Refreshing");
+        System.out.println(boardID + " // " + listId);
         left.removeAllComponents();
         right.removeAllComponents();
         viewPanel.removeAllComponents();
@@ -150,6 +158,23 @@ public class Visualiser implements Runnable {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private void initListener() {
+        Thread listener = new Thread(
+                () -> {
+                    while (true) {
+                        UiSignal signal = sigQueue.poll();
+                        if (signal == null) continue;
+                        switch (signal) {
+                            case REFRESH ->  textGUI.getGUIThread().invokeLater(this::refresh);
+                        }
+                    }
+                }
+        , "signal-listener");
+
+        listener.setDaemon(true);
+        listener.start();
     }
 
 }

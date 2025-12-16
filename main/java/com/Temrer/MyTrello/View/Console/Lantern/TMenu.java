@@ -11,13 +11,16 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.*;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicReference;
 
 
 public class TMenu implements Runnable {
     Terminal terminal;
-    public TMenu(Terminal terminal){
+    BlockingQueue<UiSignal> sigQueue;
+    public TMenu(Terminal terminal, BlockingQueue<UiSignal> sigQueue){
         this.terminal = terminal;
+        this.sigQueue = sigQueue;
     }
 
     public void Tui() throws IOException {
@@ -90,7 +93,8 @@ public class TMenu implements Runnable {
                     }
                     safeRun(this::Tui);
                 },
-                ()-> safeRun(this::Tui)
+                ()-> safeRun(this::Tui),
+                sigQueue
         );
 
 
@@ -128,7 +132,8 @@ public class TMenu implements Runnable {
                     }
                     safeRun(this::Tui);
                 },
-                ()-> safeRun(this::Tui)
+                ()-> safeRun(this::Tui),
+                sigQueue
         );
 
 
@@ -170,7 +175,8 @@ public class TMenu implements Runnable {
                     }
                     safeRun(this::Tui);
                 },
-                ()-> safeRun(this::Tui)
+                ()-> safeRun(this::Tui),
+                sigQueue
         );
 
 

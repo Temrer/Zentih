@@ -6,6 +6,7 @@ import com.googlecode.lanterna.gui2.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.HashMap;
@@ -26,7 +27,7 @@ public class FormBuilder {
     private List<inMap> inputMap = new ArrayList<>();
 
     // Constructor accepts 2D array
-    public FormBuilder(List<FormField> args, Consumer<Map<String, Object>> submitAction, Runnable cancelAction) {
+    public FormBuilder(List<FormField> args, Consumer<Map<String, Object>> submitAction, Runnable cancelAction, BlockingQueue<UiSignal> sigQueue) {
         this.core = new Panel();
 
         this.core.setLayoutManager(new GridLayout(2));
@@ -65,6 +66,8 @@ public class FormBuilder {
             core.addComponent(in);
         }
         Runnable internalSubmit = () -> {
+            System.out.println("Submitting form...");
+            sigQueue.offer(UiSignal.REFRESH);
             Map<String, Object> data = this.getFormData(); // We can use 'this' safely here
             submitAction.accept(data); // Pass data to the user's callback
         };

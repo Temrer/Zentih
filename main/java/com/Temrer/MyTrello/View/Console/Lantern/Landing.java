@@ -4,10 +4,7 @@ import java.awt.*;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
@@ -19,6 +16,8 @@ import com.googlecode.lanterna.terminal.swing.SwingTerminalFontConfiguration;
 public class Landing {
     Terminal menuT;
     Terminal dbT;
+    BlockingQueue<UiSignal> sigQueue = new LinkedBlockingQueue<>(1);
+
     public Landing() {
         try {
             DefaultTerminalFactory factory = new DefaultTerminalFactory();
@@ -30,8 +29,8 @@ public class Landing {
             menuT = factory.createTerminal();
             dbT   = factory.createTerminal();
         }catch (IOException e) {e.printStackTrace();}
-        TMenu menu = new TMenu(menuT);
-        Visualiser vis = new Visualiser(dbT);
+        TMenu menu = new TMenu(menuT, sigQueue);
+        Visualiser vis = new Visualiser(dbT, sigQueue);
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         executor.submit(menu);
