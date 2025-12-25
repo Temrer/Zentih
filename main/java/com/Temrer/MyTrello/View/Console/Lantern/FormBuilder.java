@@ -1,6 +1,8 @@
 package com.Temrer.MyTrello.View.Console.Lantern;
 
 
+import com.Temrer.MyTrello.View.Console.Lantern.Events.Events;
+import com.Temrer.MyTrello.View.Console.Lantern.Events.RefreshEvent;
 import com.googlecode.lanterna.gui2.*;
 
 import java.util.ArrayList;
@@ -27,7 +29,7 @@ public class FormBuilder {
     private List<inMap> inputMap = new ArrayList<>();
 
     // Constructor accepts 2D array
-    public FormBuilder(List<FormField> args, Consumer<Map<String, Object>> submitAction, Runnable cancelAction, BlockingQueue<UiSignal> sigQueue) {
+    public FormBuilder(List<FormField> args, Consumer<Map<String, Object>> submitAction, Runnable cancelAction) {
         this.core = new Panel();
 
         this.core.setLayoutManager(new GridLayout(2));
@@ -67,9 +69,12 @@ public class FormBuilder {
         }
         Runnable internalSubmit = () -> {
             System.out.println("Submitting form...");
-            sigQueue.offer(UiSignal.REFRESH);
             Map<String, Object> data = this.getFormData(); // We can use 'this' safely here
             submitAction.accept(data); // Pass data to the user's callback
+            System.out.println("Form processed!");
+            Events.trigger(new RefreshEvent());
+            System.out.println("Refresh Fired");
+            cancelAction.run();
         };
 
         core.addComponent(new Button("Submit", internalSubmit));

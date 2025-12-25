@@ -1,15 +1,15 @@
 package com.Temrer.MyTrello.View.Console.Lantern;
 
 import com.Temrer.MyTrello.View.Console.DbUtils;
+import com.Temrer.MyTrello.View.Console.Lantern.Events.Events;
+import com.Temrer.MyTrello.View.Console.Lantern.Events.RefreshEvent;
 import com.Temrer.MyTrello.data.Database;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.screen.TerminalScreen;
 import com.googlecode.lanterna.terminal.Terminal;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 public class Visualiser implements Runnable {
     Terminal terminal;
+
     List<Map<String, String>> boards;
     List<Map<String, String>> lists;
     List<Map<String, String>> cards;
@@ -33,12 +34,12 @@ public class Visualiser implements Runnable {
     Panel right;
     Panel viewPanel;
 
-    public Visualiser(Terminal terminal, BlockingQueue<UiSignal> sigQueue){
+    public Visualiser(Terminal terminal){
         this.terminal = terminal;
-        this.sigQueue = sigQueue;
     }
 
     public void refresh() {
+        System.out.println("Refreshing...");
         try {
             boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
             lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
@@ -132,7 +133,6 @@ public class Visualiser implements Runnable {
 
 
     private void draw(Integer boardID, Integer listId){
-        System.out.println("Refreshing");
         System.out.println(boardID + " // " + listId);
         left.removeAllComponents();
         right.removeAllComponents();
@@ -160,21 +160,8 @@ public class Visualiser implements Runnable {
         }
     }
 
-    private void initListener() {
-        Thread listener = new Thread(
-                () -> {
-                    while (true) {
-                        UiSignal signal = sigQueue.poll();
-                        if (signal == null) continue;
-                        switch (signal) {
-                            case REFRESH ->  textGUI.getGUIThread().invokeLater(this::refresh);
-                        }
-                    }
-                }
-        , "signal-listener");
-
-        listener.setDaemon(true);
-        listener.start();
+    public void initListener() {
+        Events.registerEvent(RefreshEvent.class, e -> refresh());
     }
 
 }

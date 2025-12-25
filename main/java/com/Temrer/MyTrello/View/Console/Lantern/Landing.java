@@ -29,13 +29,13 @@ public class Landing {
             menuT = factory.createTerminal();
             dbT   = factory.createTerminal();
         }catch (IOException e) {e.printStackTrace();}
-        TMenu menu = new TMenu(menuT, sigQueue);
-        Visualiser vis = new Visualiser(dbT, sigQueue);
+        TMenu menu = new TMenu(menuT);
+        Visualiser vis = new Visualiser(dbT);
 
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+        ExecutorService executor = Executors.newFixedThreadPool(3);
         executor.submit(menu);
         executor.submit(vis);
-
+        executor.submit(vis::initListener);
 
         executor.shutdown();
     }
