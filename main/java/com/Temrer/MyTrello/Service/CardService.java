@@ -1,5 +1,7 @@
 package com.Temrer.MyTrello.Service;
 
+import com.Temrer.MyTrello.Automation.AutomationEngine;
+import com.Temrer.MyTrello.Automation.EventContext;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.models.Card;
 
@@ -9,9 +11,16 @@ import java.util.Map;
 
 public class CardService {
     private final Repository repository;
+    private final AutomationEngine engine;
 
     public CardService(Repository repository) {
         this.repository = repository;
+        this.engine = null;
+    }
+
+    public CardService(Repository repository, AutomationEngine engine) {
+        this.repository = repository;
+        this.engine = engine;
     }
 
     public List<Map<String, String>> getAllCards() throws SQLException {
@@ -39,6 +48,8 @@ public class CardService {
     }
 
     public void moveCard(int cardId, int targetListId, int targetPosition) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new EventContext("CARD_MOVED", cardId, targetListId, targetPosition));
         repository.moveCard(cardId, targetListId, targetPosition);
     }
 

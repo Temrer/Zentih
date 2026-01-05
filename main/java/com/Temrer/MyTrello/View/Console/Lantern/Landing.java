@@ -2,11 +2,18 @@ package com.Temrer.MyTrello.View.Console.Lantern;
 
 import java.awt.*;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
 
+import com.Temrer.MyTrello.Automation.AutomationEngine;
+import com.Temrer.MyTrello.Automation.EventContext;
+import com.Temrer.MyTrello.Automation.LocalAPI;
 import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Service.BoardService;
+import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.ListService;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.screen.TerminalScreen;
@@ -22,7 +29,17 @@ public class Landing {
 
     Repository repository;
     public Landing() {
+
         repository = new Repository();
+        LocalAPI api = new LocalAPI(
+                new CardService(repository),
+                new ListService(repository),
+                new BoardService(repository)
+        );
+        AutomationEngine automationEngine = new AutomationEngine(Paths.get("scripts"), api);
+        var a = new EventContext("CARD_MOVED", 101, 2, 3);
+        automationEngine.onEvent(a);
+        System.out.println(a);
         try {
             DefaultTerminalFactory factory = new DefaultTerminalFactory();
             Font myFont = new Font("Monospaced", Font.PLAIN, 20);
@@ -35,7 +52,7 @@ public class Landing {
 
             positionSideBySide(menuT, dbT);
         }catch (IOException e) {e.printStackTrace();}
-        TMenu menu = new TMenu(menuT, repository);
+        TMenu menu = new TMenu(menuT, repository, automationEngine);
         Visualiser vis = new Visualiser(dbT, repository);
 
         WindowManager wm = new DefaultWindowManager();

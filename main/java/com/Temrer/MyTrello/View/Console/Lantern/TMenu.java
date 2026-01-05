@@ -1,12 +1,11 @@
 package com.Temrer.MyTrello.View.Console.Lantern;
 
+import com.Temrer.MyTrello.Automation.AutomationEngine;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.Service.BoardService;
 import com.Temrer.MyTrello.Service.CardService;
 import com.Temrer.MyTrello.Service.ListService;
-import com.Temrer.MyTrello.View.Console.DbObjectTypes;
-import com.Temrer.MyTrello.data.DbUtils;
-import com.Temrer.MyTrello.data.Database;
+
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.screen.TerminalScreen;
@@ -29,11 +28,11 @@ public class TMenu implements Runnable {
     ListService listService;
     CardService cardService;
     
-    public TMenu(Terminal terminal, Repository repository) {
+    public TMenu(Terminal terminal, Repository repository, AutomationEngine engine) {
         this.terminal = terminal;
         boardService = new BoardService(repository);
         listService = new ListService(repository);
-        cardService = new CardService(repository);
+        cardService = new CardService(repository, engine);
     }
 
     public void Tui() throws IOException {
@@ -689,10 +688,12 @@ public class TMenu implements Runnable {
             if (value == null) {
                 finalObject.put(key, original.get(key));
             } else if (value.toString().isEmpty()) {
-                switch (value) {
-                    case Integer i -> finalObject.put(key, Integer.parseInt(original.get(key)));
-                    case Boolean b -> finalObject.put(key, Boolean.parseBoolean(original.get(key)));
-                    default -> finalObject.put(key, original.get(key));
+                if (value instanceof Integer) {
+                    finalObject.put(key, Integer.parseInt(original.get(key)));
+                } else if (value instanceof Boolean) {
+                    finalObject.put(key, Boolean.parseBoolean(original.get(key)));
+                } else {
+                    finalObject.put(key, original.get(key));
                 }
             } else {
                 finalObject.put(key, newEntry.get(key));
