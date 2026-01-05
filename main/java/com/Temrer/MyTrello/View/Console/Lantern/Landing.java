@@ -12,6 +12,7 @@ import com.googlecode.lanterna.screen.TerminalScreen;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.googlecode.lanterna.terminal.Terminal;
 import com.googlecode.lanterna.terminal.swing.SwingTerminalFontConfiguration;
+import com.googlecode.lanterna.terminal.swing.SwingTerminalFrame;
 
 public class Landing {
     Terminal menuT;
@@ -28,9 +29,13 @@ public class Landing {
                     SwingTerminalFontConfiguration.newInstance(myFont));
             menuT = factory.createTerminal();
             dbT   = factory.createTerminal();
+
+            positionSideBySide(menuT, dbT);
         }catch (IOException e) {e.printStackTrace();}
         TMenu menu = new TMenu(menuT);
         Visualiser vis = new Visualiser(dbT);
+
+        WindowManager wm = new DefaultWindowManager();
 
         ExecutorService executor = Executors.newFixedThreadPool(3);
         executor.submit(menu);
@@ -40,5 +45,24 @@ public class Landing {
         executor.shutdown();
     }
 
+
+    private void positionSideBySide(Terminal leftTerm, Terminal rightTerm) {
+        // We check if these are actual Desktop windows (Swing Frames)
+        if (leftTerm instanceof SwingTerminalFrame && rightTerm instanceof SwingTerminalFrame) {
+
+            SwingTerminalFrame leftFrame = (SwingTerminalFrame) leftTerm;
+            SwingTerminalFrame rightFrame = (SwingTerminalFrame) rightTerm;
+
+            Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+            int width = screenSize.width;
+            int height = screenSize.height;
+
+            // Move Menu to Left
+            leftFrame.setLocation(0, 0);
+
+            // Move Visualiser to Right (Start at middle of screen)
+            rightFrame.setLocation(width / 2, 0);
+        }
+    }
 
 }

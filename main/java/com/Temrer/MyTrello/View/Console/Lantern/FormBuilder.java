@@ -61,7 +61,7 @@ public class FormBuilder {
                 in = new TextBox();
             }
 
-            inputMap.add(new inMap(labelText, labelText, in));
+            inputMap.add(new inMap(typeIndicator, labelText, in));
 
             // Add to panel
             core.addComponent(new Label(labelText));
