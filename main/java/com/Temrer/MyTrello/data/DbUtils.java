@@ -1,4 +1,4 @@
-package com.Temrer.MyTrello.View.Console;
+package com.Temrer.MyTrello.data;
 
 import java.io.PrintStream;
 import java.sql.*;
@@ -77,9 +77,28 @@ public class DbUtils {
         printLine.run();
     }
 
-    // Example usage
     public static void showDb(Connection connection) throws SQLException {
         List<Map<String, String>> rows = fetchTable("SELECT * FROM Boards", connection);
         printTable(rows, System.out);
     }
+
+    public static List<Map<String, String>> fetchBoards(Connection connection) throws SQLException{
+        return DbUtils.fetchTable("SELECT * FROM boards", connection);
+    }
+
+    public static List<Map<String, String>> fetchLists(Connection connection) throws SQLException{
+        return DbUtils.fetchTable("SELECT * FROM lists", connection);
+    }
+    public static List<Map<String, String>> fetchListsForBoard(int boardID, Connection connection) throws SQLException{
+        return DbUtils.fetchTable("SELECT * FROM lists WHERE board_id = " + boardID, connection);
+    }
+
+    public static List<Map<String, String>> fetchCards(Connection connection) throws SQLException{
+        return DbUtils.fetchTable("SELECT * FROM cards", connection);
+    }
+
+    public static List<Map<String, String>> fetchCardsForList(int listID, Connection connection) throws SQLException{
+        return DbUtils.fetchTable("SELECT * FROM cards WHERE list_id = " + listID, connection);
+    }
+
 }

@@ -1,7 +1,11 @@
 package com.Temrer.MyTrello.View.Console.Lantern;
 
+import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Service.BoardService;
+import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.ListService;
 import com.Temrer.MyTrello.View.Console.DbObjectTypes;
-import com.Temrer.MyTrello.View.Console.DbUtils;
+import com.Temrer.MyTrello.data.DbUtils;
 import com.Temrer.MyTrello.data.Database;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
@@ -20,9 +24,16 @@ public class TMenu implements Runnable {
     Screen screen;
     WindowBasedTextGUI textGUI;
     BasicWindow mainWindow;
+
+    BoardService boardService;
+    ListService listService;
+    CardService cardService;
     
-    public TMenu(Terminal terminal) {
+    public TMenu(Terminal terminal, Repository repository) {
         this.terminal = terminal;
+        boardService = new BoardService(repository);
+        listService = new ListService(repository);
+        cardService = new CardService(repository);
     }
 
     public void Tui() throws IOException {
@@ -63,7 +74,7 @@ public class TMenu implements Runnable {
                 List.of(new FormField("", "Name")),
                 (data) -> {
                     try {
-                        Database.initBoard((String) data.get("Name"));
+                        boardService.addBoard((String) data.get("Name"));
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
@@ -77,7 +88,7 @@ public class TMenu implements Runnable {
     public void showCreateList() throws IOException {
         List<Map<String, String>> boards;
         try {
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
+            boards = boardService.getAllBoards();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -89,7 +100,7 @@ public class TMenu implements Runnable {
                 ),
                 (data) -> {
                     try {
-                        Database.initList(
+                        listService.addList(
                                 Integer.parseInt(boards.get((int) data.get("Board")).get("id")),
                                 (String) data.get("Name"));
                     } catch (SQLException e) {
@@ -105,7 +116,7 @@ public class TMenu implements Runnable {
     public void showCreateCard() throws IOException {
         List<Map<String, String>> lists;
         try {
-            lists = DbUtils.fetchTable("SELECT id, name FROM lists", Database.getConnection());
+            lists = listService.getAllLists();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -118,7 +129,7 @@ public class TMenu implements Runnable {
                 ),
                 (data) -> {
                     try {
-                        Database.initCard(
+                        cardService.addCard(
                                 Integer.parseInt(lists.get((int) data.get("List")).get("id")),
                                 (String) data.get("Name"),
                                 (String) data.get("Description"));
@@ -146,7 +157,7 @@ public class TMenu implements Runnable {
     public void showModifyBoard() throws IOException {
         List<Map<String, String>> boards;
         try {
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
+            boards = boardService.getAllBoards();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -158,10 +169,14 @@ public class TMenu implements Runnable {
                 ),
                 (data) -> {
                     Map<String, Object> newData = CheckInput(boards, data, "Board");
-                    Database.updateBoard(
-                            Integer.parseInt((String) newData.get("id")),
-                            (String) newData.get("name")
-                    );
+                    try {
+                        boardService.updateBoard(
+                                Integer.parseInt((String) newData.get("id")),
+                                (String) newData.get("name")
+                        );
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 },
                 this::showModifyPage
         );
@@ -172,7 +187,7 @@ public class TMenu implements Runnable {
     public void showModifyList() throws IOException {
         List<Map<String, String>> lists;
         try {
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
+            lists = listService.getAllLists();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -184,10 +199,14 @@ public class TMenu implements Runnable {
                 ),
                 (data) -> {
                     Map<String, Object> newData = CheckInput(lists, data, "List");
-                    Database.updateList(
-                            Integer.parseInt((String) newData.get("id")),
-                            (String) newData.get("name")
-                    );
+                    try {
+                        listService.updateList(
+                                Integer.parseInt((String) newData.get("id")),
+                                (String) newData.get("name")
+                        );
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 },
                 this::showModifyPage
         );
@@ -196,7 +215,7 @@ public class TMenu implements Runnable {
     }
 
     public void showSelectItem(List<Map<String, String>> items, String label, IThrowingConsumer<Integer> callback) throws IOException {
-        BasicWindow window = new BasicWindow("Modify Card");
+        BasicWindow window = new BasicWindow("Select Item");
         AtomicReference<Integer> selected_id = new AtomicReference<>(-1);
         
         FormBuilder fb = new FormBuilder(
@@ -223,7 +242,7 @@ public class TMenu implements Runnable {
         AtomicReference<Integer> list_id = new AtomicReference<>(-1);
 
         try {
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
+            lists = listService.getAllLists();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -232,7 +251,7 @@ public class TMenu implements Runnable {
             return;
         }
         try {
-            cards = DbUtils.fetchTable("SELECT * FROM cards WHERE list_id = " + list_id.get(), Database.getConnection());
+            cards = cardService.getCardsForList(list_id.get());
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -251,11 +270,15 @@ public class TMenu implements Runnable {
                 ),
                 (data) -> {
                     Map<String, Object> newData = CheckInput(cards, data, "Card");
-                    Database.updateCard(
-                            Integer.parseInt((String) newData.get("id")),
-                            (String) newData.get("title"),
-                            (String) newData.get("description")
-                    );
+                    try {
+                        cardService.updateCard(
+                                Integer.parseInt((String) newData.get("id")),
+                                (String) newData.get("title"),
+                                (String) newData.get("description")
+                        );
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 },
                 this::showModifyPage
         );
@@ -288,8 +311,8 @@ public class TMenu implements Runnable {
         List<Map<String, String>> lists;
 
         try{
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
+            lists  = listService.getAllLists();
+            boards = boardService.getAllBoards();
         }catch (SQLException e){
             throw new RuntimeException(e);
         }
@@ -319,7 +342,7 @@ public class TMenu implements Runnable {
                         }else {
 
                             try {
-                                Database.moveItem(DbObjectTypes.LIST, list_id.get(), board_id.get(), pos);
+                                listService.moveList(list_id.get(), board_id.get(), pos);
                             } catch (SQLException e) {
                                 throw new RuntimeException(e);
                             }
@@ -345,7 +368,7 @@ public class TMenu implements Runnable {
         List<Map<String, String>> lists;
 
         try{
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
+            lists = listService.getAllLists();
         }catch (SQLException e){
             throw new RuntimeException(e);
         }
@@ -353,7 +376,7 @@ public class TMenu implements Runnable {
         showSelectItem(lists, "List", list_id::set);
 
         try{
-            cards = DbUtils.fetchTable("SELECT * FROM cards WHERE list_id = "+list_id.get(), Database.getConnection());
+            cards = cardService.getCardsForList(list_id.get());
         }catch (SQLException e){
             throw new RuntimeException(e);
         }
@@ -397,7 +420,7 @@ public class TMenu implements Runnable {
                         }else {
 
                             try {
-                                Database.moveItem(DbObjectTypes.CARD, card_id.get(), id, pos);
+                                cardService.moveCard(card_id.get(), id, pos);
                             } catch (SQLException e) {
                                 throw new RuntimeException(e);
                             }
@@ -429,7 +452,7 @@ public class TMenu implements Runnable {
     private void ShowDeleteBoard() throws IOException {
         List<Map<String, String>> boards;
         try {
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
+            boards = boardService.getAllBoards();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -444,9 +467,9 @@ public class TMenu implements Runnable {
                     int count = 0;
                     System.out.println(data);
                     try {
-                        lists = DbUtils.fetchTable("SELECT * FROM lists WHERE board_id = " +
-                                boards.get((Integer)data.get("Board")).get("id"),
-                                Database.getConnection());
+                        lists = listService.getListsForBoard(
+                                Integer.parseInt(boards.get((Integer)data.get("Board")).get("id")));
+
                     }catch (SQLException e){
                         throw new RuntimeException(e);
                     }
@@ -456,8 +479,7 @@ public class TMenu implements Runnable {
                             int cards_in_list = 0;
                             try {
                                 System.out.println(list);
-                                List<Map<String, String>> res = DbUtils.fetchTable("SELECT COUNT(*) as count FROM cards WHERE list_id = " + list.get("id"), Database.getConnection());
-                                cards_in_list = Integer.parseInt(res.getFirst().get("count"));
+                                cards_in_list = cardService.countCardsInList(Integer.parseInt(list.get("id")));
                             }catch (SQLException e){
                                 throw new RuntimeException(e);
                             }
@@ -486,8 +508,7 @@ public class TMenu implements Runnable {
                     if (exit.get()) return;
                     Map<String, Object> newData = CheckInput(boards, data, "Board");
                     try {
-                        Database.deleteItem(
-                                DbObjectTypes.BOARD,
+                        boardService.deleteBoard(
                                 Integer.parseInt((String) newData.get("id"))
                         );
                     } catch (SQLException e) {
@@ -506,7 +527,7 @@ public class TMenu implements Runnable {
         List<Map<String, String>> lists;
 
         try {
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
+            lists = listService.getAllLists();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -518,7 +539,7 @@ public class TMenu implements Runnable {
 
         List<Map<String, String>> cards;
         try {
-            cards = DbUtils.fetchTable("SELECT * FROM cards WHERE list_id = " + list_id.get(), Database.getConnection());
+            cards = cardService.getCardsForList(list_id.get());
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -554,8 +575,7 @@ public class TMenu implements Runnable {
                     if (exit.get()) return;
                     Map<String, Object> newData = CheckInput(cards, data, "Card");
                     try {
-                        Database.deleteItem(
-                                DbObjectTypes.CARD,
+                        cardService.deleteCard(
                                 Integer.parseInt((String) newData.get("id"))
                         );
                     } catch (SQLException e) {
@@ -575,8 +595,7 @@ public class TMenu implements Runnable {
         List<Map<String, String>> lists;
 
         try {
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
+            boards = boardService.getAllBoards();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -586,11 +605,14 @@ public class TMenu implements Runnable {
             return;
         }
 
-        List<Map<String, String>> filtered_lists = lists.stream()
-                .filter(l -> String.valueOf(board_id.get()).equals(l.get("board_id")))
-                .collect(Collectors.toList());
 
-        if (filtered_lists.isEmpty()) {
+        try {
+            lists = listService.getListsForBoard(board_id.get());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        if (lists.isEmpty()) {
             showWarning(mainWindow, "No lists in this board", this::showDeletePage);
             return;
         }
@@ -598,16 +620,15 @@ public class TMenu implements Runnable {
         AtomicBoolean exit = new AtomicBoolean(false);
         FormBuilder fb = new FormBuilder(
                 List.of(
-                        new FormField(filtered_lists.stream().map(e -> e.get("name")).toList(), "List")
+                        new FormField(lists.stream().map(e -> e.get("name")).toList(), "List")
                 ),
                 (data) -> {
                     List<Map<String, String>> cards;
                     int count = 0;
                     System.out.println(data);
                     try {
-                        cards = DbUtils.fetchTable("SELECT * FROM cards WHERE list_id = " +
-                                        filtered_lists.get((Integer) data.get("List")).get("id"),
-                                Database.getConnection());
+                        cards = cardService.getCardsForList(
+                                        Integer.parseInt(lists.get((Integer) data.get("List")).get("id")));
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
@@ -635,10 +656,9 @@ public class TMenu implements Runnable {
 
                     // exit here if pressed cancel
                     if (exit.get()) return;
-                    Map<String, Object> newData = CheckInput(filtered_lists, data, "List");
+                    Map<String, Object> newData = CheckInput(lists, data, "List");
                     try {
-                        Database.deleteItem(
-                                DbObjectTypes.LIST,
+                        listService.deleteList(
                                 Integer.parseInt((String) newData.get("id"))
                         );
                     } catch (SQLException e) {

@@ -1,6 +1,10 @@
 package com.Temrer.MyTrello.View.Console.Lantern;
 
-import com.Temrer.MyTrello.View.Console.DbUtils;
+import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Service.BoardService;
+import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.ListService;
+import com.Temrer.MyTrello.data.DbUtils;
 import com.Temrer.MyTrello.View.Console.Lantern.Events.Events;
 import com.Temrer.MyTrello.View.Console.Lantern.Events.RefreshEvent;
 import com.Temrer.MyTrello.data.Database;
@@ -34,16 +38,23 @@ public class Visualiser implements Runnable {
     Panel right;
     Panel viewPanel;
 
-    public Visualiser(Terminal terminal){
+    BoardService boardService;
+    ListService listService;
+    CardService cardService;
+
+    public Visualiser(Terminal terminal, Repository repository){
         this.terminal = terminal;
+        boardService = new BoardService(repository);
+        listService = new ListService(repository);
+        cardService = new CardService(repository);
     }
 
     public void refresh() {
         System.out.println("Refreshing...");
         try {
-            boards = DbUtils.fetchTable("SELECT * FROM boards", Database.getConnection());
-            lists = DbUtils.fetchTable("SELECT * FROM lists", Database.getConnection());
-            cards = DbUtils.fetchTable("SELECT * FROM cards", Database.getConnection());
+            boards = boardService.getAllBoards();
+            lists  = listService.getAllLists();
+            cards  = cardService.getAllCards();
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

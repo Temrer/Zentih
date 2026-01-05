@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
 
+import com.Temrer.MyTrello.Repository.Repository;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.screen.TerminalScreen;
@@ -19,7 +20,9 @@ public class Landing {
     Terminal dbT;
     BlockingQueue<UiSignal> sigQueue = new LinkedBlockingQueue<>(1);
 
+    Repository repository;
     public Landing() {
+        repository = new Repository();
         try {
             DefaultTerminalFactory factory = new DefaultTerminalFactory();
             Font myFont = new Font("Monospaced", Font.PLAIN, 20);
@@ -32,8 +35,8 @@ public class Landing {
 
             positionSideBySide(menuT, dbT);
         }catch (IOException e) {e.printStackTrace();}
-        TMenu menu = new TMenu(menuT);
-        Visualiser vis = new Visualiser(dbT);
+        TMenu menu = new TMenu(menuT, repository);
+        Visualiser vis = new Visualiser(dbT, repository);
 
         WindowManager wm = new DefaultWindowManager();
 
