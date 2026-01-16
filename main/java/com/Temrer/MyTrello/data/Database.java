@@ -81,7 +81,7 @@ public class Database {
         return id;
     }
 
-    public static void initList(int boardId, String name) throws SQLException{
+    public static int initList(int boardId, String name) throws SQLException{
         String sql = "INSERT INTO lists (board_id, name, position) " +
                 "VALUES (?, ?, COALESCE((SELECT MAX(position) FROM lists WHERE board_id = ?) + 1, 1))";
 
@@ -91,9 +91,16 @@ public class Database {
             stmt.setInt(3, boardId);
             stmt.executeUpdate();
         }
+        
+        int id;
+        try (Statement stmt = connection.createStatement();
+             ResultSet result = stmt.executeQuery("SELECT last_insert_rowid()")) {
+            id = result.getInt(1);
+        }
+        return id;
     }
 
-    public static void initCard(int listId, String title, String description) throws SQLException{
+    public static int initCard(int listId, String title, String description) throws SQLException{
         String sql = "INSERT INTO cards (list_id, title, description, position) "
         + "VALUES (?, ?, ?, COALESCE((SELECT MAX(position) FROM cards WHERE list_id = ?) + 1, 1))";
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -103,6 +110,13 @@ public class Database {
             stmt.setInt(4, listId);
             stmt.executeUpdate();
         }
+        
+        int id;
+        try (Statement stmt = connection.createStatement();
+             ResultSet result = stmt.executeQuery("SELECT last_insert_rowid()")) {
+            id = result.getInt(1);
+        }
+        return id;
     }
 
 

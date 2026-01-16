@@ -3,14 +3,12 @@ package com.Temrer.MyTrello.Automation;
 import com.Temrer.MyTrello.Service.BoardService;
 import com.Temrer.MyTrello.Service.CardService;
 import com.Temrer.MyTrello.Service.ListService;
-import com.Temrer.MyTrello.data.DbUtils;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class LocalAPI {
     private final CardService cardService;
@@ -114,14 +112,42 @@ public class LocalAPI {
         }
 
 
-        List<Map<String, String>> newCards = new ArrayList<>();
+        List<Integer> newCards = new ArrayList<>();
         Map<Integer, Integer> invPos = new HashMap<>();
         for(int i = 0; i < positions.size(); i++){
             invPos.put(positions.get(i), i);
         }
         for(int i=0; i<cards.size(); i++){
-            newCards.add(cards.get(invPos.get(i)));
+            newCards.add(invPos.get(i));
         }
 
+        try {
+            listService.sortList(listId, newCards);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
+
+    public void cloneList(int listId, String newName) {
+        Map<String, String> list;
+        List<Map<String, String>> cards;
+        try {
+            list = listService.getAllLists().stream()
+                    .filter(e -> e.get("id").equals(String.valueOf(listId)))
+                    .toList()
+                    .getFirst();
+
+            cards = cardService.getCardsForList(listId);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        if (newName.isBlank())
+            newName = list.get("name") + " (copy)";
+        try{
+            listService.addList(Integer.parseInt(list.get("board_id")), newName, cards);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }

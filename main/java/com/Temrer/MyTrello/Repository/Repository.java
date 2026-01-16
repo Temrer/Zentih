@@ -37,12 +37,12 @@ public class Repository {
         return Database.initBoard(board.getName());
     }
 
-    public void addList(IList list, Integer boardId) throws SQLException {
-        Database.initList(boardId, list.getName());
+    public int addList(IList list, Integer boardId) throws SQLException {
+        return Database.initList(boardId, list.getName());
     }
 
-    public void addCard(ICard card, Integer listId) throws SQLException {
-        Database.initCard(listId, card.getName(), card.getDescription());
+    public int addCard(ICard card, Integer listId) throws SQLException {
+        return Database.initCard(listId, card.getName(), card.getDescription());
     }
 
 

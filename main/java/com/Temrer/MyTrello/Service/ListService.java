@@ -1,10 +1,7 @@
 package com.Temrer.MyTrello.Service;
 
 import com.Temrer.MyTrello.Automation.AutomationEngine;
-import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
-import com.Temrer.MyTrello.Automation.LuaEvents.ListAddedEvent;
-import com.Temrer.MyTrello.Automation.LuaEvents.ListMovedEvent;
-import com.Temrer.MyTrello.Automation.LuaEvents.ListUpdatedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.*;
 import com.Temrer.MyTrello.Repository.Repository;
 
 import java.sql.SQLException;
@@ -38,10 +35,10 @@ public class ListService {
         repository.deleteList(listId);
     }
 
-    public void addList(int boardId, String name) throws SQLException {
+    public int addList(int boardId, String name) throws SQLException {
         if (engine != null)
             engine.onEvent(new ListAddedEvent(name, boardId));
-        repository.addList(new com.Temrer.MyTrello.models.List(name, 0), boardId);
+        return repository.addList(new com.Temrer.MyTrello.models.List(name, 0), boardId);
     }
 
     public void updateList(int listId, String name) throws SQLException {
@@ -68,7 +65,21 @@ public class ListService {
     public void addList(int boardId, String listName, List<Map<String, String>> cardsList) throws SQLException {
         if (engine != null)
             engine.onEvent(new ListAddedEvent(listName, boardId));
+        int id = repository.addList(new com.Temrer.MyTrello.models.List(listName, 0), boardId);
 
+        for (Map<String, String> card : cardsList) {
+            if (engine != null)
+                engine.onEvent(new ItemDeletedEvent("CARD", Integer.parseInt(card.get("id"))));
+            repository.addCard(new com.Temrer.MyTrello.models.Card(card.get("name"), card.get("description"), 0), id);
+        }
+    }
 
+    public void sortList(int listId, List<Integer> cardIds) throws SQLException {
+        for (int i = 0; i < cardIds.size(); i++) {
+            int cardId = Integer.parseInt(repository.fetchCardsForList(listId).get(cardIds.get(i)).get("id"));
+            if (engine != null)
+                engine.onEvent(new CardMovedEvent(cardId, listId, listId, i));
+            repository.moveCard(cardId, listId, i);
+        }
     }
 }

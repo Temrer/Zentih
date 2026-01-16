@@ -44,10 +44,11 @@ public class CardService {
         repository.deleteCard(cardId);
     }
 
-    public void addCard(int listId, String name, String description) throws SQLException {
+    public int addCard(int listId, String name, String description) throws SQLException {
+
         if (engine != null)
             engine.onEvent(new CardAddedEvent(name, listId, description));
-        repository.addCard(new Card(name, description, 0), listId);
+        return repository.addCard(new Card(name, description, 0), listId);
     }
 
     public void updateCard(int cardId, String name, String description) throws SQLException {
