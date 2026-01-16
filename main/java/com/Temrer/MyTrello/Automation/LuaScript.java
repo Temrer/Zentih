@@ -10,11 +10,12 @@ public class LuaScript {
     public LuaScript(String name, String source) {
         this.name = name;
         this.source = source;
+
     }
 
-    public void execute(LocalAPI api, EventContext event) {
+    public void execute(LocalAPI api, SystemAPI system) {
         try{
-            Globals globals = LuaSandbox.create(api, event);
+            Globals globals = LuaSandbox.create(api, system);
             LuaValue chunk = globals.load(source);
             chunk.call();
         }catch (Exception e){

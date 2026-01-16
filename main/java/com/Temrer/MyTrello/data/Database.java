@@ -69,10 +69,16 @@ public class Database {
         }
     }
 
-    public static void initBoard(String name) throws SQLException{
+    public static int initBoard(String name) throws SQLException{
         try (Statement stmt = connection.createStatement()) {
             stmt.execute("INSERT INTO boards (name) VALUES ('" + name + "')");
         }
+        int id;
+        try (Statement stmt = connection.createStatement();
+             ResultSet result = stmt.executeQuery("SELECT last_insert_rowid()")) {
+            id = result.getInt(1);
+        }
+        return id;
     }
 
     public static void initList(int boardId, String name) throws SQLException{

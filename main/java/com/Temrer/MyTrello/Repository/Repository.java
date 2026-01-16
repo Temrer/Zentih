@@ -33,8 +33,8 @@ public class Repository {
     }
 
     /// Setters
-    public void addBoard(IBoard board) throws SQLException {
-        Database.initBoard(board.getName());
+    public int addBoard(IBoard board) throws SQLException {
+        return Database.initBoard(board.getName());
     }
 
     public void addList(IList list, Integer boardId) throws SQLException {

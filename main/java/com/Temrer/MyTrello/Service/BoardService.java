@@ -1,7 +1,9 @@
 package com.Temrer.MyTrello.Service;
 
 import com.Temrer.MyTrello.Automation.AutomationEngine;
-import com.Temrer.MyTrello.Automation.LocalAPI;
+import com.Temrer.MyTrello.Automation.LuaEvents.BoardAddedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.BoardUpdatedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.models.Board;
 
@@ -28,14 +30,21 @@ public class BoardService {
     }
 
     public void deleteBoard(int boardId) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new ItemDeletedEvent("BOARD", boardId));
         repository.deleteBoard(boardId);
     }
 
     public void addBoard(String name) throws SQLException {
-        repository.addBoard(new Board(name, 0));
+        if (engine != null)
+            engine.onEvent(new BoardAddedEvent(name));
+        int id = repository.addBoard(new Board(name, 0));
+        System.out.println(id);
     }
 
     public void updateBoard(int boardId, String name) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new BoardUpdatedEvent(boardId, name));
         repository.updateBoard(new Board(name, boardId));
     }
 }

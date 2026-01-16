@@ -1,7 +1,10 @@
 package com.Temrer.MyTrello.Service;
 
 import com.Temrer.MyTrello.Automation.AutomationEngine;
-import com.Temrer.MyTrello.Automation.EventContext;
+import com.Temrer.MyTrello.Automation.LuaEvents.CardAddedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.CardUpdatedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.EventContext;
+import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.models.Card;
 
@@ -36,20 +39,26 @@ public class CardService {
     }
 
     public void deleteCard(int cardId) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new ItemDeletedEvent("CARD", cardId));
         repository.deleteCard(cardId);
     }
 
     public void addCard(int listId, String name, String description) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new CardAddedEvent(name, listId, description));
         repository.addCard(new Card(name, description, 0), listId);
     }
 
     public void updateCard(int cardId, String name, String description) throws SQLException {
+        if (engine != null)
+            engine.onEvent(new CardUpdatedEvent(cardId, name, description));
         repository.updateCard(new Card(name, description, cardId));
     }
 
     public void moveCard(int cardId, int targetListId, int targetPosition) throws SQLException {
         if (engine != null)
-            engine.onEvent(new EventContext("CARD_MOVED", cardId, targetListId, targetPosition));
+            engine.onEvent(new EventContext("CARD_MOVED"));
         repository.moveCard(cardId, targetListId, targetPosition);
     }
 

@@ -6,6 +6,11 @@ import com.Temrer.MyTrello.Service.ListService;
 import com.Temrer.MyTrello.data.DbUtils;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class LocalAPI {
     private final CardService cardService;
@@ -24,5 +29,99 @@ public class LocalAPI {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public void moveList(int listId, int boardId, int targetPosition) {
+        try {
+            listService.moveList(listId, boardId, targetPosition);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void createList(String name, int boardId) {
+        try {
+            listService.addList(boardId, name);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void removeItem(String type, int id) {
+        try {
+            if (type.equals("LIST")) {
+                listService.deleteList(id);
+            } else if (type.equals("CARD")) {
+                cardService.deleteCard(id);
+            } else if (type.equals("BOARD")) {
+                boardService.deleteBoard(id);
+            } else {
+                throw new IllegalArgumentException("Unknown item type: '" + type + "'. Expected: LIST, CARD, or BOARD.");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateList(int id, String name) {
+        try{
+            listService.updateList(id, name);
+        }catch (SQLException e){
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateCard(int id, String name, String description) {
+        try{
+            cardService.updateCard(id, name, description);
+        }catch (SQLException e){
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void generateList(String name, int boardId, List<List<String>> cards) {
+        Integer listId;
+        try{
+            listService.addList(boardId, name);
+            listId = Integer.parseInt(listService.getListsForBoard(boardId).stream()
+                    .filter(e -> e.get("name").equals(name))
+                    .toList()
+                    .getLast()
+                    .get("id"));
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        for (List<String> card : cards) {
+            try {
+                cardService.addCard(listId, card.get(0), card.get(1));
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    public void sortList(int listId, List<Integer> positions) {
+        List<Map<String, String>> cards;
+        try {
+            cards = cardService.getCardsForList(listId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (cards.size() != positions.size()) {
+            throw new IllegalArgumentException("Card count (" + cards.size() +
+                    ") does not match positions provided (" + positions.size() + ")");
+        }
+
+
+        List<Map<String, String>> newCards = new ArrayList<>();
+        Map<Integer, Integer> invPos = new HashMap<>();
+        for(int i = 0; i < positions.size(); i++){
+            invPos.put(positions.get(i), i);
+        }
+        for(int i=0; i<cards.size(); i++){
+            newCards.add(cards.get(invPos.get(i)));
+        }
+
     }
 }

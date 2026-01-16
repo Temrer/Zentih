@@ -7,7 +7,7 @@ import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
 public class LuaSandbox {
-    public static Globals create(LocalAPI api, EventContext event){
+    public static Globals create(LocalAPI api, SystemAPI system){
         Globals globals = JsePlatform.standardGlobals();
 
         // 2. 🔒 SECURE: Manually remove the libraries you don't want
@@ -19,6 +19,7 @@ public class LuaSandbox {
         // DO NOT load:
         // io, os, debug, coroutine
 
+
         globals.set("print", new OneArgFunction() {
             @Override
             public LuaValue call(LuaValue arg) {
@@ -26,8 +27,9 @@ public class LuaSandbox {
                 return LuaValue.NIL;
             }
         });
+
+        globals.set("system", CoerceJavaToLua.coerce(system));
         globals.set("api", CoerceJavaToLua.coerce(api));
-        globals.set("event", CoerceJavaToLua.coerce(event));
 
         return globals;
     }
