@@ -104,17 +104,18 @@
     -fx-background-color: transparent;
     -fx-border-width: 1px;
     -fx-border-color: transparent;
-    -fx-text-fill: {{LIGHT_TEXT_COLOR}};
+    -fx-text-fill: derive({{LIGHT_TEXT_COLOR}}, 90%);
 }
 
 
-.card-title:focused {
+.card-title.selected {
     -fx-background-color: {{BACKGROUND_COLOR}};
     -fx-border-width: 1px;
     -fx-border-color: {{SECONDARY_COLOR}};
     -fx-border-style: solid;
     -fx-border-radius: {{R}};
     -fx-background-radius: {{R}};
+    -fx-text-fill: {{LIGHT_TEXT_COLOR}};
 }
 
 
@@ -192,4 +193,13 @@
 .list-button:hover {
     -fx-background-color: derive({{SECONDARY_COLOR}}, -15%);
     -fx-text-fill: #ffffff;
+}
+
+.ghost-card {
+    -fx-background-color: derive({{LIGHT_TEXT_COLOR}}, 95%);
+    -fx-border-width: 3px;
+    -fx-padding: 10px;
+    -fx-border-radius: {{R}}; /* optional, for rounded corners */
+    -fx-background-radius: {{R}}; /* match radius if background color is set */
+    -fx-min-height: 30px;
 }

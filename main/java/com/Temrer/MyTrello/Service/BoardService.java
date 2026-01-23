@@ -4,7 +4,7 @@ import com.Temrer.MyTrello.Automation.AutomationEngine;
 import com.Temrer.MyTrello.Automation.LuaEvents.BoardAddedEvent;
 import com.Temrer.MyTrello.Automation.LuaEvents.BoardUpdatedEvent;
 import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
-import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Repository.IRepository;
 import com.Temrer.MyTrello.models.Board;
 
 import java.sql.SQLException;
@@ -12,15 +12,15 @@ import java.util.List;
 import java.util.Map;
 
 public class BoardService {
-    private final Repository repository;
+    private final IRepository repository;
     private final AutomationEngine engine;
 
-    public BoardService(Repository repository) {
+    public BoardService(IRepository repository) {
         this.repository = repository;
         this.engine = null;
     }
 
-    public BoardService(Repository repository, AutomationEngine engine) {
+    public BoardService(IRepository repository, AutomationEngine engine) {
         this.repository = repository;
         this.engine = engine;
     }

@@ -5,7 +5,7 @@ import com.Temrer.MyTrello.Automation.LuaEvents.CardAddedEvent;
 import com.Temrer.MyTrello.Automation.LuaEvents.CardUpdatedEvent;
 import com.Temrer.MyTrello.Automation.LuaEvents.EventContext;
 import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
-import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Repository.IRepository;
 import com.Temrer.MyTrello.models.Card;
 
 import java.sql.SQLException;
@@ -13,15 +13,15 @@ import java.util.List;
 import java.util.Map;
 
 public class CardService {
-    private final Repository repository;
+    private final IRepository repository;
     private final AutomationEngine engine;
 
-    public CardService(Repository repository) {
+    public CardService(IRepository repository) {
         this.repository = repository;
         this.engine = null;
     }
 
-    public CardService(Repository repository, AutomationEngine engine) {
+    public CardService(IRepository repository, AutomationEngine engine) {
         this.repository = repository;
         this.engine = engine;
     }
@@ -61,6 +61,29 @@ public class CardService {
         if (engine != null)
             engine.onEvent(new EventContext("CARD_MOVED"));
         repository.moveCard(cardId, targetListId, targetPosition);
+    }
+
+    public Card getCard(int cardId) throws SQLException {
+        int id;
+        int listId;
+        String name;
+        String description;
+
+        Map<String,String> card = repository.fetchCards().stream().filter(e -> e.get("id").equals(String.valueOf(cardId))).toList().getFirst();
+        if (card == null) return null;
+        id = Integer.parseInt(card.get("id"));
+        name = card.get("title");
+        description = card.get("description");
+
+        return new Card(name, description, id);
+    }
+
+    public int getListIdOfCard(int cardId) throws SQLException {
+        return Integer.parseInt(repository.fetchCards().stream().filter(e -> e.get("id").equals(String.valueOf(cardId))).toList().getFirst().get("list_id"));
+    }
+
+    public int getPositionOfCard(int cardId) throws SQLException {
+        return Integer.parseInt(repository.fetchCards().stream().filter(e -> e.get("id").equals(String.valueOf(cardId))).toList().getFirst().get("position"));
     }
 
 }

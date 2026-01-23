@@ -10,7 +10,7 @@ import com.Temrer.MyTrello.models.IList;
 import java.sql.SQLException;
 import java.util.*;
 
-public class Repository {
+public class Repository implements IRepository {
     /// GETTERS
     public List<Map<String, String>> getBoards() throws SQLException {
         return DbUtils.fetchBoards(Database.getConnection());
@@ -64,6 +64,7 @@ public class Repository {
     }
 
     /// Destructors
+    //TODO: fix positions when deleting
     public void deleteBoard(int boardId) throws SQLException {
         Database.deleteItem(DbObjectTypes.BOARD, boardId);
     }

@@ -2,21 +2,21 @@ package com.Temrer.MyTrello.Service;
 
 import com.Temrer.MyTrello.Automation.AutomationEngine;
 import com.Temrer.MyTrello.Automation.LuaEvents.*;
-import com.Temrer.MyTrello.Repository.Repository;
+import com.Temrer.MyTrello.Repository.IRepository;
 
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
 public class ListService {
-    private final Repository repository;
+    private final IRepository repository;
     private final AutomationEngine engine;
 
-    public ListService(Repository repository) {
+    public ListService(IRepository repository) {
         this.repository = repository;
         engine = null;
     }
-    public ListService(Repository repository, AutomationEngine engine) {
+    public ListService(IRepository repository, AutomationEngine engine) {
         this.repository = repository;
         this.engine = engine;
     }
