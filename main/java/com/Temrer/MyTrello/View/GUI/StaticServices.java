@@ -33,4 +33,7 @@ public class StaticServices {
         StaticServices.memListService = new ListService(memRepo);
     }
 
+    public static int gui2db(int position) {return position+1;}
+    public static int db2gui(int position) {return position-1;}
+
 }

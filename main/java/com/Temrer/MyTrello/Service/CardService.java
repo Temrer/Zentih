@@ -58,6 +58,8 @@ public class CardService {
     }
 
     public void moveCard(int cardId, int targetListId, int targetPosition) throws SQLException {
+        int oldPosition = getPositionOfCard(cardId);
+        if (oldPosition == targetPosition) return;
         if (engine != null)
             engine.onEvent(new EventContext("CARD_MOVED"));
         repository.moveCard(cardId, targetListId, targetPosition);

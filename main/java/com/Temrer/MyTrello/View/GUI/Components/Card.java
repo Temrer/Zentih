@@ -27,6 +27,7 @@ public class Card extends VBox {
     protected boolean firstDraw = true;
     protected Node lastAddedElement;
     protected StackPane promptWrapper;
+    protected boolean editing = false;
     public static final DataFormat CARD_DATA_FORMAT = new DataFormat("application/x-my-trello-card");
 
     public HBox header;
@@ -244,7 +245,27 @@ public class Card extends VBox {
         handleResize();
     }
 
-    private void enableDrag() {
+    private void enableDrag(){
+        title.setOnDragDetected(event -> {
+            // Do not drag if user is editing
+            if(editing)
+                return;
+
+            Dragboard db = this.startDragAndDrop(TransferMode.MOVE);
+            SnapshotParameters params = new SnapshotParameters();
+            params.setFill(Color.TRANSPARENT);
+            WritableImage snapshot = this.snapshot(params, null);
+            db.setDragView(snapshot);
+
+            ClipboardContent content = new ClipboardContent();
+            content.put(CARD_DATA_FORMAT, id);
+            db.setContent(content);
+
+            event.consume();
+        });
+    }
+
+    private void enableDrag1() {
         // We attach the listener to the 'title' specifically because it fills the header
         title.setOnDragDetected(event -> {
             // CRITICAL: Do not start dragging if the user is editing the text
@@ -274,8 +295,11 @@ public class Card extends VBox {
             content.put(CARD_DATA_FORMAT, id);
             db.setContent(content);
 
-            // 4. Visual Feedback (Fade the original card)
-            this.setOpacity(0.3);
+            // 4. Make the card invisible and non-interactive immediately
+            Pane parent = (Pane) this.getParent();
+            if (parent != null) {
+                parent.getChildren().remove(this);
+            }
 
             event.consume();
         });
@@ -321,7 +345,12 @@ public class Card extends VBox {
         double y = mouseY - middle;
 
         event.consume();
+        System.out.println(y <= 0);
         CardHoverEvent newEvent = new CardHoverEvent(this.id, y <= 0);
         this.fireEvent(newEvent);
+    }
+
+    public String toString(){
+        return "Card "+getCardId();
     }
 }

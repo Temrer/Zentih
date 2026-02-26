@@ -191,7 +191,6 @@ public class Database {
                     int objectId = rs.getInt("position");
                     int parentId = parentColumn != null ? rs.getInt(parentColumn) : -1;
 
-                    return new Context(objectId, parentId);
                 }
             }
         }
@@ -290,11 +289,34 @@ public class Database {
         } else {
             table = "boards";
         }
+        String sqlPosition = "SELECT position FROM " + table + " WHERE id = ?";
+        int position = -1;
+        if (objectType != DbObjectTypes.BOARD) {
+            try (PreparedStatement stmt = connection.prepareStatement(sqlPosition)) {
+                stmt.setInt(1, itemId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        position = rs.getInt(1);
+                        String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ?";
+                        try (PreparedStatement stmt2 = connection.prepareStatement(sqlShrink)) {
+                            stmt2.setInt(1, position);
+                            stmt2.executeUpdate();
+                        }
+                    }
+                }
+            }
+        }
 
         String sql = "DELETE FROM " + table + " WHERE id = ?";
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
             stmt.setInt(1, itemId);
             stmt.executeUpdate();
+        }
+
+        if (objectType == DbObjectTypes.BOARD) return;
+        String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sqlShrink)) {
+            stmt.setInt(1, position);
         }
     }
 
