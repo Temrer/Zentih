@@ -11,6 +11,7 @@ import com.Temrer.MyTrello.Automation.SystemAPI;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.Service.BoardService;
 import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.JavaFxUiService;
 import com.Temrer.MyTrello.Service.ListService;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
@@ -30,25 +31,24 @@ public class Landing {
         LocalAPI api = new LocalAPI(
                 new CardService(repository),
                 new ListService(repository),
-                new BoardService(repository)
+                new BoardService(repository),
+                new JavaFxUiService() // TODO: Lanterna UI Service
         );
         SystemAPI sysApi = new SystemAPI();
         AutomationEngine automationEngine = new AutomationEngine(Paths.get("scripts"), api, sysApi);
 //        var a = new EventContext("CARD_MOVED", 101, 2, 3);
 //        automationEngine.onEvent(a);
 //        System.out.println(a);
-        try {
-            DefaultTerminalFactory factory = new DefaultTerminalFactory();
-            Font myFont = new Font("Monospaced", Font.PLAIN, 20);
+        DefaultTerminalFactory factory = new DefaultTerminalFactory();
+        Font myFont = new Font("Monospaced", Font.PLAIN, 20);
 
-            // 3. Apply the font to the factory
-            factory.setTerminalEmulatorFontConfiguration(
-                    SwingTerminalFontConfiguration.newInstance(myFont));
-            menuT = factory.createTerminal();
-            dbT   = factory.createTerminal();
+        // 3. Apply the font to the factory
+        factory.setTerminalEmulatorFontConfiguration(
+                SwingTerminalFontConfiguration.newInstance(myFont));
+        menuT = factory.createTerminalEmulator();
+        dbT   = factory.createTerminalEmulator();
 
-            positionSideBySide(menuT, dbT);
-        }catch (IOException e) {e.printStackTrace();}
+        positionSideBySide(menuT, dbT);
         TMenu menu = new TMenu(menuT, repository, automationEngine);
         Visualiser vis = new Visualiser(dbT, repository);
 

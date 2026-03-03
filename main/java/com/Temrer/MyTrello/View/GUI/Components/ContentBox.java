@@ -98,6 +98,7 @@ public class ContentBox extends HBox {
             Platform.runLater(list::handleResize);
             this.getChildren().add(list);
             this.lists.add(list);
+            StaticServices.uiService.addList(list);
         }
 
 
@@ -121,7 +122,7 @@ public class ContentBox extends HBox {
                         card.get("title"),
                         Integer.parseInt(card.get("id"))
                 );
-                listCard.addCard(cardVisual);
+                listCard.addCard(cardVisual, -1);
             });
         }
 

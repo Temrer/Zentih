@@ -188,9 +188,9 @@ public class Database {
             stmt.setInt(1, id);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    int objectId = rs.getInt("position");
+                    int pos = rs.getInt("position");
                     int parentId = parentColumn != null ? rs.getInt(parentColumn) : -1;
-
+                    return new Context(pos, parentId);
                 }
             }
         }
@@ -282,29 +282,27 @@ public class Database {
 
     public static void deleteItem(DbObjectTypes objectType, int itemId) throws SQLException {
         String table;
+        String parent = null;
         if (objectType == DbObjectTypes.CARD) {
             table = "cards";
+            parent = "list_id";
         } else if (objectType == DbObjectTypes.LIST) {
             table = "lists";
+            parent = "board_id";
         } else {
             table = "boards";
         }
-        String sqlPosition = "SELECT position FROM " + table + " WHERE id = ?";
-        int position = -1;
-        if (objectType != DbObjectTypes.BOARD) {
-            try (PreparedStatement stmt = connection.prepareStatement(sqlPosition)) {
-                stmt.setInt(1, itemId);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    if (rs.next()) {
-                        position = rs.getInt(1);
-                        String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ?";
-                        try (PreparedStatement stmt2 = connection.prepareStatement(sqlShrink)) {
-                            stmt2.setInt(1, position);
-                            stmt2.executeUpdate();
-                        }
-                    }
-                }
+        Context context = getContextOfObject(itemId, objectType);
+        // TODO: shrink position only where parent_id is valid
+        int position = context.pos();
+        if (objectType != DbObjectTypes.BOARD ) {
+            String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ? AND "
+                    + parent + "= " + context.parentId();
+            try (PreparedStatement stmt2 = connection.prepareStatement(sqlShrink)) {
+                stmt2.setInt(1, position);
+                stmt2.executeUpdate();
             }
+
         }
 
         String sql = "DELETE FROM " + table + " WHERE id = ?";
@@ -313,11 +311,7 @@ public class Database {
             stmt.executeUpdate();
         }
 
-        if (objectType == DbObjectTypes.BOARD) return;
-        String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sqlShrink)) {
-            stmt.setInt(1, position);
-        }
+
     }
 
 

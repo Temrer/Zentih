@@ -78,7 +78,7 @@ public class ListService {
         for (int i = 0; i < cardIds.size(); i++) {
             int cardId = Integer.parseInt(repository.fetchCardsForList(listId).get(cardIds.get(i)).get("id"));
             if (engine != null)
-                engine.onEvent(new CardMovedEvent(cardId, listId, listId, i));
+                engine.onEvent(new CardMovedEvent(cardId, listId, i));
             repository.moveCard(cardId, listId, i);
         }
     }

@@ -3,6 +3,7 @@ package com.Temrer.MyTrello.View.GUI;
 import com.Temrer.MyTrello.Repository.MemoryRepository;
 import com.Temrer.MyTrello.Service.BoardService;
 import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.IUiService;
 import com.Temrer.MyTrello.Service.ListService;
 
 import java.sql.SQLException;
@@ -11,6 +12,7 @@ public class StaticServices {
     public static BoardService boardService;
     public static CardService cardService;
     public static ListService listService;
+    public static IUiService uiService;
 
     public static BoardService memBoardService;
     public static CardService memCardService;
@@ -18,10 +20,11 @@ public class StaticServices {
 
     private static MemoryRepository memRepo;
 
-    public static void init(BoardService boardService, CardService cardService, ListService listService) {
+    public static void init(BoardService boardService, CardService cardService, ListService listService, IUiService uiService) {
         StaticServices.boardService = boardService;
         StaticServices.cardService = cardService;
         StaticServices.listService = listService;
+        StaticServices.uiService = uiService;
         try {
             StaticServices.memRepo = new MemoryRepository(boardService.getAllBoards(),
                     listService.getAllLists(), cardService.getAllCards());

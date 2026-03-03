@@ -1,10 +1,7 @@
 package com.Temrer.MyTrello.Service;
 
 import com.Temrer.MyTrello.Automation.AutomationEngine;
-import com.Temrer.MyTrello.Automation.LuaEvents.CardAddedEvent;
-import com.Temrer.MyTrello.Automation.LuaEvents.CardUpdatedEvent;
-import com.Temrer.MyTrello.Automation.LuaEvents.EventContext;
-import com.Temrer.MyTrello.Automation.LuaEvents.ItemDeletedEvent;
+import com.Temrer.MyTrello.Automation.LuaEvents.*;
 import com.Temrer.MyTrello.Repository.IRepository;
 import com.Temrer.MyTrello.models.Card;
 
@@ -59,10 +56,18 @@ public class CardService {
 
     public void moveCard(int cardId, int targetListId, int targetPosition) throws SQLException {
         int oldPosition = getPositionOfCard(cardId);
-        if (oldPosition == targetPosition) return;
+        System.err.println(String.format("Moving card %d from pos %d to pos %d", cardId, oldPosition, targetPosition));
+
+        if (oldPosition == targetPosition && targetListId == getListIdOfCard(cardId)) return;
+        System.err.println(repository.fetchCardsForList(targetListId));
+        System.err.println("Caling automation engine");
         if (engine != null)
-            engine.onEvent(new EventContext("CARD_MOVED"));
+            engine.onEvent(new CardMovedEvent(cardId, targetListId, targetPosition));
+
+        System.err.println(repository.fetchCardsForList(targetListId));
+        System.err.println("Moving card");
         repository.moveCard(cardId, targetListId, targetPosition);
+        System.err.println(repository.fetchCardsForList(targetListId));
     }
 
     public Card getCard(int cardId) throws SQLException {

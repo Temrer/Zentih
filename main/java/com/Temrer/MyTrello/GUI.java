@@ -2,9 +2,13 @@ package com.Temrer.MyTrello;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+import com.Temrer.MyTrello.Automation.AutomationEngine;
+import com.Temrer.MyTrello.Automation.LocalAPI;
+import com.Temrer.MyTrello.Automation.SystemAPI;
 import com.Temrer.MyTrello.Repository.Repository;
 import com.Temrer.MyTrello.Service.BoardService;
 import com.Temrer.MyTrello.Service.CardService;
+import com.Temrer.MyTrello.Service.JavaFxUiService;
 import com.Temrer.MyTrello.Service.ListService;
 import com.Temrer.MyTrello.Themes.Theme;
 import com.Temrer.MyTrello.Themes.ThemeManager;
@@ -17,6 +21,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.SQLException;
 
@@ -25,6 +30,7 @@ public class GUI extends Application {
     protected BoardService boardService;
     protected CardService cardService;
     protected ListService listService;
+    protected JavaFxUiService uiService;
     protected Repository repository;
 
     @Override
@@ -62,10 +68,19 @@ public class GUI extends Application {
     private void backend() throws SQLException {
         database = Database.getConnection();
         repository = new Repository();
-        boardService = new BoardService(repository);
-        listService = new ListService(repository);
-        cardService = new CardService(repository);
-        StaticServices.init(boardService, cardService, listService);
+        uiService = new JavaFxUiService();
+        LocalAPI api = new LocalAPI(
+                new CardService(repository),
+                new ListService(repository),
+                new BoardService(repository),
+                uiService
+        );
+        SystemAPI sysApi = new SystemAPI();
+        AutomationEngine automationEngine = new AutomationEngine(Paths.get("scripts"), api, sysApi);
+        boardService = new BoardService(repository, automationEngine);
+        listService = new ListService(repository, automationEngine);
+        cardService = new CardService(repository, automationEngine);
+        StaticServices.init(boardService, cardService, listService, uiService);
     }
 
     static void main(String[] args) {

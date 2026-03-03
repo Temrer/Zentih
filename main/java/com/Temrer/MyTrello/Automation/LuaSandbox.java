@@ -7,6 +7,10 @@ import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
 public class LuaSandbox {
+    private String printLuaValue(LuaValue value){
+        return value.tojstring();
+    }
+
     public static Globals create(LocalAPI api, SystemAPI system){
         Globals globals = JsePlatform.standardGlobals();
 
@@ -20,13 +24,7 @@ public class LuaSandbox {
         // io, os, debug, coroutine
 
 
-        globals.set("print", new OneArgFunction() {
-            @Override
-            public LuaValue call(LuaValue arg) {
-                System.out.println("[Lua] " + arg.tojstring());
-                return LuaValue.NIL;
-            }
-        });
+        globals.set("print", new CustomLuaPrint());
 
         globals.set("system", CoerceJavaToLua.coerce(system));
         globals.set("api", CoerceJavaToLua.coerce(api));

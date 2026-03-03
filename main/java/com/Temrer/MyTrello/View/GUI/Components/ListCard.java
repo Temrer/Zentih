@@ -1,5 +1,6 @@
 package com.Temrer.MyTrello.View.GUI.Components;
 
+import com.Temrer.MyTrello.View.GUI.Events.CardDroppedEvent;
 import com.Temrer.MyTrello.View.GUI.Events.CardHoverEvent;
 import com.Temrer.MyTrello.View.GUI.StaticServices;
 import com.Temrer.MyTrello.View.GUI.Utils.ComputeSize;
@@ -7,6 +8,7 @@ import javafx.event.ActionEvent;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -19,6 +21,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
+import java.io.Console;
 import java.sql.SQLException;
 import java.util.*;
 
@@ -26,7 +29,6 @@ public class ListCard extends Card{
 
     public Button addCardButton;
     private Map<Card, Integer> card2int;
-    private int dragGhostPosition = -1;
     private Pane GhostCard;
 
     private void init() {
@@ -53,8 +55,9 @@ public class ListCard extends Card{
 
         setMinHeight(height);
         ComputeSize.enforceSize(this, height, Orientation.VERTICAL);
+        this.setOnDragOver(this::onDragOver);
+        this.setOnDragDropped(this::onDragDropped);
 
-        this.addEventHandler(CardHoverEvent.CARD_HOVER, this::handleCardHover );
     }
     public ListCard(String titleT) {
         super(titleT);
@@ -77,16 +80,34 @@ public class ListCard extends Card{
         setContextMenu(contextMenu);
     }
 
-    public void addCard(Card card){
+    public void refresh(){
+        List<Map<String, String>> items;
+        try{
+            items = StaticServices.cardService.getCardsForList(this.getCardId());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        this.content.getChildren().clear();
+        for(Map<String, String> item : items){
+            Card card = new Card(item.get("title"), Integer.parseInt(item.get("id")));
+            this.content.getChildren().add(card);
+        }
+    }
+
+    public void addCard(Card card, int position){
         card2int.put(card, card.getCardId());
-        content.getChildren().add(card);
+        if (position == -1) {
+            content.getChildren().add(card);
+            return;
+        }
+        content.getChildren().add(position ,card);
     }
 
     private void onAddCard(MouseEvent mouseEvent){
         Card newCard = new Card("New Card");
         content.getChildren().add(newCard);
         newCard.title.requestFocus();
-        newCard.title.setOnAction(this::onCardTitleAction);
+        newCard.title.setOnAction(this::createCardAction);
         this.lastAddedElement = newCard;
     }
 
@@ -126,27 +147,91 @@ public class ListCard extends Card{
             content.requestFocus();
         }
     }
-    private void handleCardHover(CardHoverEvent event) {
-        int listId;
-        int cardPosition;
-        try {
-            listId = StaticServices.cardService.getListIdOfCard(event.getCardId());
-            cardPosition = StaticServices.cardService.getPositionOfCard(event.getCardId());
-        } catch (SQLException e) {
-            return;
+
+    private void createCardAction(ActionEvent actionEvent) {
+        TextField cardTitle = (TextField)actionEvent.getSource();
+        if (!handleDefaultTitle(cardTitle)) {
+            content.requestFocus();
+            System.out.println("Creating card");
+            try {
+                int id = StaticServices.cardService.addCard(this.getCardId(), cardTitle.getText(), "");
+                ((Card)lastAddedElement).setId(id);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            cardTitle.setOnAction(this::onCardTitleAction);
         }
-
-
-        int dbPosition = event.getPosition() + cardPosition;
-
-        System.out.println(this.content.getChildren());
-
-        System.out.printf("Position %s%n", cardPosition);
-        System.out.printf("Target %s%n", dbPosition);
     }
 
-    private void onDragDetected(MouseEvent mouseEvent) {
+    private void onDragDropped(DragEvent dragEvent) {
+        if (!dragEvent.getDragboard().hasContent(CARD_DATA_FORMAT)) return;
+        dragEvent.acceptTransferModes(TransferMode.MOVE);
+        //check if it has any children
+        if(content.getChildren().isEmpty()){};
 
+        double x,y;
+        x = dragEvent.getX();
+        y = dragEvent.getY();
+
+        Point2D scenePoint = localToScene(x, y);
+        Point2D localPoint = content.sceneToLocal(scenePoint);
+
+        Card HoveredCard = (Card) getItemAtPoint(localPoint);
+        int targetIndex = 1;
+        int originalListId;
+        int cardPos;
+
+        int cardId = (int) dragEvent.getDragboard().getContent(CARD_DATA_FORMAT);
+        if (HoveredCard != null) {
+            double HoveredCardHeight = HoveredCard.getHeight();
+            double HoveredCardPositionInContent = content.sceneToLocal(HoveredCard.localToScene(0, 0)).getY();
+            double MiddlePoint = HoveredCardPositionInContent + HoveredCardHeight / 2;
+            int hoveredCardPosition;
+            try {
+                hoveredCardPosition = StaticServices.cardService.getPositionOfCard(HoveredCard.getCardId());
+                originalListId = StaticServices.cardService.getListIdOfCard(cardId);
+                cardPos = StaticServices.cardService.getPositionOfCard(cardId);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+
+            targetIndex = hoveredCardPosition + (localPoint.getY() <= MiddlePoint ? 0 : 1);
+            if(originalListId == this.getCardId() && hoveredCardPosition == 1) targetIndex = 1;
+        }
+        try {
+            StaticServices.cardService.moveCard(
+                    cardId,
+                    this.getCardId(),
+                    targetIndex);
+        }catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        com.Temrer.MyTrello.models.Card newCardObj;
+        try {
+            newCardObj =  StaticServices.cardService.getCard(cardId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        Card newCard = new Card(newCardObj.title(), cardId);
+        addCard(newCard, targetIndex-1);
+        dragEvent.setDropCompleted(true);
+        dragEvent.consume();
+    }
+
+
+    @Override
+    protected void enableDrag(){
+        // disable drag
+    }
+
+    @Override
+    protected void onDragDone(DragEvent event){
+        // disable drag
+    }
+
+    private void onDragOver(DragEvent dragEvent) {
+        if (!dragEvent.getDragboard().hasContent(CARD_DATA_FORMAT)) return;
+        dragEvent.acceptTransferModes(TransferMode.MOVE);
     }
 
     @Override

@@ -1,8 +1,10 @@
 package com.Temrer.MyTrello.Automation;
 
-import com.Temrer.MyTrello.Service.BoardService;
-import com.Temrer.MyTrello.Service.CardService;
-import com.Temrer.MyTrello.Service.ListService;
+import com.Temrer.MyTrello.Service.*;
+import com.Temrer.MyTrello.models.Card;
+import org.luaj.vm2.LuaTable;
+import org.luaj.vm2.LuaValue;
+import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -14,16 +16,84 @@ public class LocalAPI {
     private final CardService cardService;
     private final ListService listService;
     private final BoardService boardService;
+    private final IUiService uiService;
 
-    public LocalAPI(CardService cardService, ListService listService, BoardService boardService) {
+    public LocalAPI(CardService cardService, ListService listService, BoardService boardService, IUiService uiService) {
         this.cardService = cardService;
         this.listService = listService;
         this.boardService = boardService;
+        this.uiService = uiService;
+    }
+
+    private LuaValue convertObjectToLuaValue(Object object) {
+        if(object instanceof Map) return convertMapToLuaTable((Map<?, ?>) object);
+        if(object instanceof List) return convertListToLuaTable((List<?>) object);
+        if(object instanceof Card) return convertMapToLuaTable(Map.of(
+                "title", ((Card) object).getName(),
+                "description", ((Card) object).getDescription(),
+                "id", String.valueOf(((Card) object).getID())));
+        return CoerceJavaToLua.coerce(object);
+    }
+
+    private LuaTable convertMapToLuaTable(Map<?,?> map) {
+        LuaTable luaTable = new LuaTable();
+        for(Map.Entry<?,?> entry : map.entrySet()){
+            LuaValue convertedKey   = convertObjectToLuaValue(entry.getKey());
+            LuaValue convertedValue = convertObjectToLuaValue(entry.getValue());
+            luaTable.set(convertedKey, convertedValue);
+        }
+        return luaTable;
+    }
+
+    private LuaTable convertListToLuaTable(List<?> list) {
+        LuaTable luaTable = new LuaTable();
+        int luaIndex = 1;
+        for(Object item : list){
+            luaTable.set(luaIndex, convertObjectToLuaValue(item));
+            luaIndex++;
+        }
+        return luaTable;
+    }
+
+    public LuaTable getListsForBoard(int BoardID){
+        try {
+            return convertListToLuaTable(List.copyOf(listService.getListsForBoard(BoardID)));
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void refresh(int listId){
+        uiService.refresh(listId);
+    }
+
+    public LuaTable getCardsForList(int listId){
+        try {
+            return convertListToLuaTable(List.copyOf(cardService.getCardsForList(listId)));
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public LuaValue getCard(int cardId){
+        try {
+            return convertObjectToLuaValue(cardService.getCard(cardId));
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public void moveCard(int cardId, int listId, int targetPosition) {
         try {
             cardService.moveCard(cardId, listId,targetPosition);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void createCard(String name, String description, int listId) {
+        try {
+            cardService.addCard(listId, name, description);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

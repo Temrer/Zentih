@@ -1,11 +1,11 @@
 package com.Temrer.MyTrello.View.GUI.Components;
 
-import com.Temrer.MyTrello.View.GUI.Events.CardHoverEvent;
 import com.Temrer.MyTrello.View.GUI.Events.FocusEvent;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
@@ -38,7 +38,7 @@ public class Card extends VBox {
     public ContextMenu contextMenu;
     public HBox footer;
 
-    private int id;
+    private int id = -1;
 
     public Card(String titleT) {
         super();
@@ -116,8 +116,6 @@ public class Card extends VBox {
         setMinHeight(size);
         title.applyCss();
         enableDrag();
-//        ComputeSize.registerNode(this);
-        this.setOnDragOver(this::cardHovering);
         this.setOnDragDone(this::onDragDone);
     }
 
@@ -136,6 +134,22 @@ public class Card extends VBox {
     public Card(String titleT, int id) {
         this(titleT);
         this.id = id;
+    }
+
+    public final void setId(int id) {
+        if (this.id == -1) this.id = id;
+    }
+
+    protected final Node getItemAtPoint(Point2D point) {
+        double sum = 0;
+        int index = -1;
+        if(point.getY() < 0|| point.getY() > content.getHeight()) return null;
+
+        do {
+            index++;
+            sum += getNodeHeight(content.getChildren().get(index)) + content.getSpacing();
+        } while (sum < point.getY() && sum < this.getHeight());
+        return content.getChildren().get(index);
     }
 
     public int getCardId() {return id;}
@@ -245,7 +259,7 @@ public class Card extends VBox {
         handleResize();
     }
 
-    private void enableDrag(){
+    protected void enableDrag(){
         title.setOnDragDetected(event -> {
             // Do not drag if user is editing
             if(editing)
@@ -265,89 +279,14 @@ public class Card extends VBox {
         });
     }
 
-    private void enableDrag1() {
-        // We attach the listener to the 'title' specifically because it fills the header
-        title.setOnDragDetected(event -> {
-            // CRITICAL: Do not start dragging if the user is editing the text
-            if (title.isEditable()) {
-                return;
-            }
-
-            // 1. Initialize Drag & Drop
-            // TransferMode.MOVE indicates we intend to move the object, not copy it
-            Dragboard db = this.startDragAndDrop(TransferMode.MOVE);
-
-            // 2. Create the "Ghost" image
-            // We snapshot the whole Card (this), not just the title
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            WritableImage snapshot = this.snapshot(params, null);
-            db.setDragView(snapshot);
-
-            // Optional: Offset the image so the cursor is in the center
-            db.setDragViewOffsetX(snapshot.getWidth() / 2);
-            db.setDragViewOffsetY(20);
-
-            // 3. Store Data
-            // We put a reference string or ID into the clipboard.
-            // In a real app, you might pass the Card's unique UUID here.
-            ClipboardContent content = new ClipboardContent();
-            content.put(CARD_DATA_FORMAT, id);
-            db.setContent(content);
-
-            // 4. Make the card invisible and non-interactive immediately
+    protected void onDragDone(DragEvent event){
+        if(!event.getDragboard().hasContent(CARD_DATA_FORMAT)) return;
+        if(event.getTransferMode() == TransferMode.MOVE){
             Pane parent = (Pane) this.getParent();
             if (parent != null) {
                 parent.getChildren().remove(this);
             }
-
-            event.consume();
-        });
-
-        // 5. Handle Drag Completion
-        this.setOnDragDone(event -> {
-            // Reset Opacity (whether drop succeeded or failed)
-            this.setOpacity(1.0);
-
-            if (event.getTransferMode() == TransferMode.MOVE) {
-                // The drop was successful!
-                // The Drop Target (the Column) usually handles moving the node,
-                // but if you need to do specific cleanup, do it here.
-            }
-        });
-    }
-
-    private void onDragDone(DragEvent event) {
-        if (!event.getDragboard().hasContent(CARD_DATA_FORMAT)) return;
-        if (event.getTransferMode() == TransferMode.MOVE) {
-
-            // Remove this card from its parent (the old list)
-            if (this.getParent() instanceof Pane) {
-                ((Pane) this.getParent()).getChildren().remove(this);
-            }
         }
-
-        // Always reset opacity (in case you changed it during drag)
-        if (this.getParent() instanceof ListCard)
-            ((ListCard)this.getParent()).handleResize();
-        this.setOpacity(1.0);
-        event.consume();
-    }
-
-    protected void cardHovering(DragEvent event) {
-        if(!event.getDragboard().hasContent(CARD_DATA_FORMAT))return;
-        int CardId = (int) event.getDragboard().getContent(CARD_DATA_FORMAT);
-        if (CardId == this.id) return;
-
-        double mouseY = event.getY();
-        double cardHeight = this.getHeight();
-        double middle = cardHeight / 2;
-        double y = mouseY - middle;
-
-        event.consume();
-        System.out.println(y <= 0);
-        CardHoverEvent newEvent = new CardHoverEvent(this.id, y <= 0);
-        this.fireEvent(newEvent);
     }
 
     public String toString(){
