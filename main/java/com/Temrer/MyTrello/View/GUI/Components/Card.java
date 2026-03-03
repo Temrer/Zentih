@@ -2,6 +2,8 @@ package com.Temrer.MyTrello.View.GUI.Components;
 
 import com.Temrer.MyTrello.View.GUI.Events.FocusEvent;
 import javafx.application.Platform;
+import javafx.beans.value.ObservableBooleanValue;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
@@ -27,7 +29,7 @@ public class Card extends VBox {
     protected boolean firstDraw = true;
     protected Node lastAddedElement;
     protected StackPane promptWrapper;
-    protected boolean editing = false;
+    protected CardState state = CardState.NORMAL;
     public static final DataFormat CARD_DATA_FORMAT = new DataFormat("application/x-my-trello-card");
 
     public HBox header;
@@ -51,31 +53,16 @@ public class Card extends VBox {
         title.getStyleClass().add("card-title");
         title.setEditable(false);
 
-        title.setOnMouseClicked(event -> {
-            System.out.println("Clicked");
-            System.out.println(event.getClickCount());
-            System.out.println(title.isEditable());
-            if (event.getClickCount() == 2) {
-                title.setEditable(true);
-                title.selectAll(); // Quality of Life: Select text for easy replacement
-                if (!title.getStyleClass().contains("selected")) {
-                    title.getStyleClass().add("selected");
-                }
-            }
-        });
+        title.setOnMouseClicked(this::doubleClickTitle);
 
-        title.focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
-            if (!isNowFocused) {
-                title.setEditable(false);
-                title.getStyleClass().remove("selected");
-            }
-        });
-        title.setOnAction(event -> {
-            title.setEditable(false);
-            title.getStyleClass().remove("selected");
-            // Move focus to parent so the "Focus Loss" listener fires or UI updates
-            title.getScene().getRoot().requestFocus();
-        });
+        // lose focus css when unfocused
+        title.focusedProperty().addListener(this::titleFocusChanged);
+//        title.setOnAction(event -> {
+//            title.setEditable(false);
+//            title.getStyleClass().remove("selected");
+//            // Move focus to parent so the "Focus Loss" listener fires or UI updates
+//            title.getScene().getRoot().requestFocus();
+//        });
 
 //        promptWrapper = new StackPane();
 //        Label prompt = new Label(titleT);
@@ -115,8 +102,6 @@ public class Card extends VBox {
         double size = calculateCardSize();
         setMinHeight(size);
         title.applyCss();
-        enableDrag();
-        this.setOnDragDone(this::onDragDone);
     }
 
     public Card(String titleT, ContextMenu contextMenu) {
@@ -134,6 +119,34 @@ public class Card extends VBox {
     public Card(String titleT, int id) {
         this(titleT);
         this.id = id;
+    }
+
+    public void selectTitle(){
+        state = CardState.EDITING_TITLE;
+        title.setEditable(true);
+        title.selectAll(); // Quality of Life: Select text for easy replacement
+        if (!title.getStyleClass().contains("selected")) {
+            title.getStyleClass().add("selected");
+        }
+    }
+
+    protected void doubleClickTitle(MouseEvent event) {
+        System.out.println("Clicked");
+        System.out.println(event.getClickCount());
+        System.out.println(title.isEditable());
+        if (event.getClickCount() == 2) {
+            selectTitle();
+        }
+    }
+
+    protected void titleFocusChanged(ObservableValue<? extends Boolean> observable,
+                                     Boolean wasFocused,
+                                     Boolean isNowFocused) {
+        if (!isNowFocused) {
+            title.setEditable(false);
+            title.getStyleClass().remove("selected");
+            state = CardState.NORMAL;
+        }
     }
 
     public final void setId(int id) {
@@ -259,35 +272,7 @@ public class Card extends VBox {
         handleResize();
     }
 
-    protected void enableDrag(){
-        title.setOnDragDetected(event -> {
-            // Do not drag if user is editing
-            if(editing)
-                return;
 
-            Dragboard db = this.startDragAndDrop(TransferMode.MOVE);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            WritableImage snapshot = this.snapshot(params, null);
-            db.setDragView(snapshot);
-
-            ClipboardContent content = new ClipboardContent();
-            content.put(CARD_DATA_FORMAT, id);
-            db.setContent(content);
-
-            event.consume();
-        });
-    }
-
-    protected void onDragDone(DragEvent event){
-        if(!event.getDragboard().hasContent(CARD_DATA_FORMAT)) return;
-        if(event.getTransferMode() == TransferMode.MOVE){
-            Pane parent = (Pane) this.getParent();
-            if (parent != null) {
-                parent.getChildren().remove(this);
-            }
-        }
-    }
 
     public String toString(){
         return "Card "+getCardId();

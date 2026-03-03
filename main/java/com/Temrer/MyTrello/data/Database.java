@@ -293,7 +293,6 @@ public class Database {
             table = "boards";
         }
         Context context = getContextOfObject(itemId, objectType);
-        // TODO: shrink position only where parent_id is valid
         int position = context.pos();
         if (objectType != DbObjectTypes.BOARD ) {
             String sqlShrink = "UPDATE " + table + " SET position = position - 1 WHERE position > ? AND "

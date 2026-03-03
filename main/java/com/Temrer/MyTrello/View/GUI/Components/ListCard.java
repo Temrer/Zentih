@@ -104,10 +104,11 @@ public class ListCard extends Card{
     }
 
     private void onAddCard(MouseEvent mouseEvent){
-        Card newCard = new Card("New Card");
+        Card newCard = new ElemCard("New Card");
         content.getChildren().add(newCard);
+        newCard.selectTitle();
         newCard.title.requestFocus();
-        newCard.title.setOnAction(this::createCardAction);
+        newCard.state = CardState.INITIALIZATION;
         this.lastAddedElement = newCard;
     }
 
@@ -212,22 +213,12 @@ public class ListCard extends Card{
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        Card newCard = new Card(newCardObj.title(), cardId);
+        Card newCard = new ElemCard(newCardObj.title(), cardId);
         addCard(newCard, targetIndex-1);
         dragEvent.setDropCompleted(true);
         dragEvent.consume();
     }
 
-
-    @Override
-    protected void enableDrag(){
-        // disable drag
-    }
-
-    @Override
-    protected void onDragDone(DragEvent event){
-        // disable drag
-    }
 
     private void onDragOver(DragEvent dragEvent) {
         if (!dragEvent.getDragboard().hasContent(CARD_DATA_FORMAT)) return;

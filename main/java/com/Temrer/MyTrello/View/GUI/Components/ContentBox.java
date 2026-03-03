@@ -118,7 +118,7 @@ public class ContentBox extends HBox {
                 throw new RuntimeException(e);
             }
             cards.forEach(card -> {
-                Card cardVisual = new Card(
+                ElemCard cardVisual = new ElemCard(
                         card.get("title"),
                         Integer.parseInt(card.get("id"))
                 );
