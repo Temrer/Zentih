@@ -109,6 +109,7 @@ public class ListCard extends Card{
         newCard.selectTitle();
         newCard.title.requestFocus();
         newCard.state = CardState.INITIALIZATION;
+        newCard.title.setOnAction(this::createCardAction);
         this.lastAddedElement = newCard;
     }
 
